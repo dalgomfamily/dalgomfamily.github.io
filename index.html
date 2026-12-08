@@ -1,7 +1,2041 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대출 현황 대시보드</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .header-title-group h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+    }
+
+    .sync-badge.syncing {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: #fde68a;
+    }
+
+    .sync-badge.error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-subtle);
+      border-color: #cbd5e1;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    button.btn-danger-soft {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    button.btn-danger-soft:hover {
+      background: #fee2e2;
+    }
+
+    button.btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #059669);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Charts Section */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .charts-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .chart-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .chart-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .donut-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      max-width: 100%;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      color: var(--text-muted);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Quick Add Bar */
+    .quick-add-bar {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr 1.3fr 1fr auto;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    @media (max-width: 860px) {
+      .quick-add-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .quick-add-bar .quick-submit {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .quick-add-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-control,
+    select.input-control {
+      width: 100%;
+      padding: 8px 11px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-control:focus,
+    select.input-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Toolbar */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-group .input-control {
+      width: auto;
+      min-width: 150px;
+    }
+
+    /* Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th.num,
+    tbody td.num {
+      text-align: right;
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .editable-cell {
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 3px 6px;
+      margin: -3px -6px;
+      display: inline-block;
+      border: 1px dashed transparent;
+    }
+
+    .editable-cell:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .inline-input {
+      width: 130px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      border: 1.5px solid var(--primary);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .form-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .repay-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 2000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
 <body>
-<h1>Hello World</h1>
-<p>I'm hosted with GitHub Pages.</p>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title-group">
+        <h1>대출 현황 대시보드</h1>
+        <div class="header-subtitle">
+          <span>대출 잔액·금리·월 상환액을 한눈에 관리하고 실시간으로 수정할 수 있습니다.</span>
+          <span id="syncBadge" class="sync-badge syncing">서버 연결 중...</span>
+        </div>
+      </div>
+      <div class="header-actions" id="headerActions">
+        <button type="button" class="btn-primary" data-action="open-add-modal">+ 대출 추가</button>
+        <button type="button" data-action="export-csv">CSV 내보내기</button>
+        <button type="button" data-action="export-json">JSON 백업</button>
+        <button type="button" data-action="trigger-import">JSON 복원</button>
+        <button type="button" data-action="load-sample">샘플 데이터</button>
+        <button type="button" class="btn-danger-soft" data-action="clear-all">전체 초기화</button>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid" id="summaryGrid">
+      <div class="card">
+        <div class="stat-label">총 대출 원금</div>
+        <div class="stat-value" id="totalPrincipalMain">0원</div>
+        <div class="stat-sub" id="totalPrincipalSub">0만원 (0건)</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">
+          <span>현재 대출 잔액</span>
+          <span id="repaidRatioText" style="color: var(--success); font-weight: 700;">상환율 0%</span>
+        </div>
+        <div class="stat-value" id="totalBalanceMain">0원</div>
+        <div class="stat-sub" id="totalBalanceSub">0만원</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="repaidProgressBar" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stat-label">잔액 기준 평균 금리</div>
+        <div class="stat-value" id="avgRateMain">0.00%</div>
+        <div class="stat-sub" id="avgRateSub">가중 평균 연 이자율</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">예상 월 상환액</div>
+        <div class="stat-value" id="monthlyPaymentMain">0원</div>
+        <div class="stat-sub" id="monthlyPaymentSub">0만원 / 원리금·원금·만기 반영</div>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="charts-grid">
+      <div class="card">
+        <div class="chart-card-header">
+          <h2 class="chart-card-title">대출별 잔액 비중</h2>
+          <span style="font-size:0.78rem; color:var(--text-muted);">총 잔액 기준</span>
+        </div>
+        <div class="chart-canvas-wrap" style="height: 230px;">
+          <canvas id="donutChartCanvas"></canvas>
+        </div>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <h2 class="chart-card-title">잔액 비교 차트</h2>
+          <div class="seg-group" id="barModeGroup">
+            <button type="button" class="seg-btn active" data-bar-mode="institution">금융기관별</button>
+            <button type="button" class="seg-btn" data-bar-mode="type">대출유형별</button>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap" style="height: 278px;">
+          <canvas id="barChartCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loan List & Inline Add/Edit -->
+    <section class="card">
+      <div class="quick-add-bar" id="quickAddBar">
+        <input type="text" class="input-control" id="quickName" placeholder="빠른 대출명 입력 (예: 신용대출)" />
+        <input type="text" class="input-control" id="quickInstitution" placeholder="금융기관 (예: KB국민은행)" />
+        <input type="text" class="input-control" id="quickBalance" placeholder="현재 잔액 (원, 예: 30000000)" />
+        <input type="text" class="input-control" id="quickRate" placeholder="금리 % (예: 4.5)" />
+        <button type="button" class="btn-primary quick-submit" data-action="quick-add">+ 빠른 추가</button>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="filter-group">
+          <input type="search" class="input-control" id="searchInput" placeholder="대출명·기관·메모 검색..." />
+          <select class="input-control" id="typeFilter">
+            <option value="ALL">전체 유형</option>
+            <option value="주택담보">주택담보</option>
+            <option value="전세자금">전세자금</option>
+            <option value="신용대출">신용대출</option>
+            <option value="사업자대출">사업자대출</option>
+            <option value="자동차대출">자동차대출</option>
+            <option value="기타">기타</option>
+          </select>
+          <select class="input-control" id="institutionFilter">
+            <option value="ALL">전체 금융기관</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="sortSelect" style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">정렬:</label>
+          <select class="input-control" id="sortSelect">
+            <option value="balance-desc">잔액 높은순</option>
+            <option value="balance-asc">잔액 낮은순</option>
+            <option value="rate-desc">금리 높은순</option>
+            <option value="rate-asc">금리 낮은순</option>
+            <option value="maturity-asc">만기일 빠른순</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>대출명</th>
+              <th>금융기관</th>
+              <th>유형</th>
+              <th>상환방식</th>
+              <th class="num">대출원금</th>
+              <th class="num">현재잔액</th>
+              <th class="num">금리</th>
+              <th class="num">예상 월상환</th>
+              <th>만기일</th>
+              <th>납입일</th>
+              <th>메모</th>
+              <th class="num">관리</th>
+            </tr>
+          </thead>
+          <tbody id="loanTableBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px; font-size:0.78rem; color:var(--text-muted);">
+        팁: 표에서 <strong>대출명, 금융기관, 현재잔액, 금리, 만기일</strong>을 직접 클릭하면 즉시 수정할 수 있습니다.
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / Edit Loan Modal -->
+  <div class="modal-backdrop" id="loanModalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loanModalTitle">
+      <div class="modal-header">
+        <h2 id="loanModalTitle">대출 추가</h2>
+        <button type="button" class="btn-sm" data-action="close-loan-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-error" id="loanFormError"></div>
+        <input type="hidden" id="loanIdInput" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="loanNameInput">대출명 *</label>
+            <input type="text" class="input-control" id="loanNameInput" placeholder="예: 아파트 주택담보대출" />
+          </div>
+          <div class="form-field">
+            <label for="loanInstitutionInput">금융기관 *</label>
+            <input type="text" class="input-control" id="loanInstitutionInput" placeholder="예: 신한은행" />
+          </div>
+          <div class="form-field">
+            <label for="loanTypeInput">대출 유형</label>
+            <select class="input-control" id="loanTypeInput">
+              <option value="주택담보">주택담보</option>
+              <option value="전세자금">전세자금</option>
+              <option value="신용대출">신용대출</option>
+              <option value="사업자대출">사업자대출</option>
+              <option value="자동차대출">자동차대출</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="loanMethodInput">상환 방식</label>
+            <select class="input-control" id="loanMethodInput">
+              <option value="원리금균등">원리금균등</option>
+              <option value="원금균등">원금균등</option>
+              <option value="만기일시">만기일시</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="loanPrincipalInput">대출 원금 (원) *</label>
+            <input type="text" class="input-control" id="loanPrincipalInput" placeholder="예: 200000000" />
+          </div>
+          <div class="form-field">
+            <label for="loanBalanceInput">현재 잔액 (원) *</label>
+            <input type="text" class="input-control" id="loanBalanceInput" placeholder="예: 165000000" />
+          </div>
+          <div class="form-field">
+            <label for="loanRateInput">연 금리 (%) *</label>
+            <input type="text" class="input-control" id="loanRateInput" placeholder="예: 3.85" />
+          </div>
+          <div class="form-field">
+            <label for="loanTermMonthsInput">잔여/총 상환기간 (개월)</label>
+            <input type="text" class="input-control" id="loanTermMonthsInput" placeholder="예: 240" />
+          </div>
+          <div class="form-field">
+            <label for="loanMaturityInput">만기일</label>
+            <input type="date" class="input-control" id="loanMaturityInput" />
+          </div>
+          <div class="form-field">
+            <label for="loanPayDayInput">매월 납입일 (1~31일)</label>
+            <input type="number" class="input-control" id="loanPayDayInput" min="1" max="31" placeholder="예: 25" />
+          </div>
+          <div class="form-field full">
+            <label for="loanMemoInput">메모</label>
+            <input type="text" class="input-control" id="loanMemoInput" placeholder="금리 변동 주기, 중도상환수수료 등 메모" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-action="close-loan-modal">취소</button>
+        <button type="button" class="btn-primary" id="saveLoanBtn" data-action="save-loan">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Partial Repayment Modal -->
+  <div class="modal-backdrop" id="repayModalBackdrop" aria-hidden="true">
+    <div class="modal" style="max-width: 420px;" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2>원금 일부 상환</h2>
+        <button type="button" class="btn-sm" data-action="close-repay-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="repayLoanInfo" style="margin:0 0 12px; font-weight:600;"></p>
+        <div class="repay-presets">
+          <button type="button" class="btn-sm" data-repay-add="1000000">+100만원</button>
+          <button type="button" class="btn-sm" data-repay-add="5000000">+500만원</button>
+          <button type="button" class="btn-sm" data-repay-add="10000000">+1,000만원</button>
+          <button type="button" class="btn-sm" data-repay-add="FULL">전액상환</button>
+        </div>
+        <div class="form-field">
+          <label for="repayAmountInput">상환할 금액 (원)</label>
+          <input type="text" class="input-control" id="repayAmountInput" placeholder="0" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-action="close-repay-modal">취소</button>
+        <button type="button" class="btn-primary" data-action="confirm-repay">상환 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModalBackdrop" aria-hidden="true">
+    <div class="modal" style="max-width: 400px;" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">확인</h2>
+        <button type="button" class="btn-sm" data-action="close-confirm-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" style="margin:0; color:#334155;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-action="close-confirm-modal">취소</button>
+        <button type="button" class="btn-danger-soft" id="confirmActionBtn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase Cloud Sync (ESM) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      writeBatch,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const STORAGE_KEY = "loan_dashboard_items_v1";
+    const BAR_MODE_KEY = "loan_dashboard_bar_mode_v1";
+    const CHART_COLORS = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#4f46e5", "#65a30d"];
+
+    const SAMPLE_LOANS = [
+      {
+        id: "sample-1",
+        name: "주택담보대출 (고정)",
+        institution: "KB국민은행",
+        type: "주택담보",
+        method: "원리금균등",
+        principal: 250000000,
+        balance: 218000000,
+        rate: 3.75,
+        termMonths: 280,
+        maturityDate: "2049-05-20",
+        payDay: 20,
+        memo: "5년 주기 금리 변동"
+      },
+      {
+        id: "sample-2",
+        name: "전세자금대출",
+        institution: "신한은행",
+        type: "전세자금",
+        method: "만기일시",
+        principal: 120000000,
+        balance: 120000000,
+        rate: 3.4,
+        termMonths: 24,
+        maturityDate: "2027-11-15",
+        payDay: 15,
+        memo: "만기 시 연장 검토"
+      },
+      {
+        id: "sample-3",
+        name: "직장인 신용대출",
+        institution: "카카오뱅크",
+        type: "신용대출",
+        method: "원리금균등",
+        principal: 30000000,
+        balance: 18500000,
+        rate: 4.85,
+        termMonths: 36,
+        maturityDate: "2028-03-10",
+        payDay: 10,
+        memo: "중도상환해약금 면제"
+      }
+    ];
+
+    let state = {
+      loans: [],
+      barMode: localStorage.getItem(BAR_MODE_KEY) || "institution",
+      search: "",
+      typeFilter: "ALL",
+      institutionFilter: "ALL",
+      sortBy: "balance-desc",
+      repayTargetId: null,
+      pendingConfirmCallback: null,
+      inlineEditing: null,
+      uid: null,
+      db: null,
+      cloudReady: false,
+      unsubscribeSnapshot: null
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function setSyncBadge(status, text) {
+      const badge = document.getElementById("syncBadge");
+      if (!badge) return;
+      badge.className = "sync-badge";
+      if (status === "syncing") badge.classList.add("syncing");
+      if (status === "error") badge.classList.add("error");
+      badge.textContent = text;
+    }
+
+    function parseNum(val, fallback = 0) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
+      if (!val) return fallback;
+      const cleaned = String(val).replace(/[^0-9.-]/g, "");
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function formatKRW(amount) {
+      const n = Math.round(Number(amount) || 0);
+      return n.toLocaleString("ko-KR") + "원";
+    }
+
+    function formatManwon(amount) {
+      const n = Number(amount) || 0;
+      const abs = Math.abs(n);
+      const sign = n < 0 ? "-" : "";
+      if (abs >= 100000000) {
+        const eok = Math.floor(abs / 100000000);
+        const remMan = Math.round((abs % 100000000) / 10000);
+        return remMan > 0 ? `${sign}${eok}억 ${remMan.toLocaleString("ko-KR")}만원` : `${sign}${eok}억원`;
+      }
+      if (abs >= 10000) {
+        return `${sign}${Math.round(abs / 10000).toLocaleString("ko-KR")}만원`;
+      }
+      return `${sign}${Math.round(abs).toLocaleString("ko-KR")}원`;
+    }
+
+    function calcMonthlyPayment(loan) {
+      const balance = Math.max(0, Number(loan.balance) || 0);
+      if (balance <= 0) return 0;
+      const annualRate = Math.max(0, Number(loan.rate) || 0);
+      const r = annualRate / 100 / 12;
+      const months = Math.max(1, parseInt(loan.termMonths, 10) || 60);
+      const method = loan.method || "원리금균등";
+
+      if (method === "만기일시") {
+        return Math.round(balance * r);
+      }
+      if (method === "원금균등") {
+        return Math.round(balance / months + balance * r);
+      }
+      if (r === 0) return Math.round(balance / months);
+      const factor = Math.pow(1 + r, months);
+      return Math.round((balance * r * factor) / (factor - 1));
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.loans));
+      } catch (e) {
+        // ignore storage quota errors
+      }
+    }
+
+    function getUserLoansCollection() {
+      if (!state.db || !state.uid) return null;
+      return collection(state.db, "users", state.uid, "loans");
+    }
+
+    async function persistLoan(loan) {
+      saveLocalCache();
+      const col = getUserLoansCollection();
+      if (!col || !state.cloudReady) return;
+      try {
+        setSyncBadge("syncing", "서버 저장 중...");
+        await setDoc(doc(col, loan.id), {
+          ...loan,
+          updatedAt: Date.now()
+        });
+        setSyncBadge("ok", "서버 저장됨 ✓");
+      } catch (err) {
+        console.error(err);
+        setSyncBadge("error", "서버 저장 오류");
+        showToast("서버 저장 중 오류가 발생했습니다.");
+      }
+    }
+
+    async function removeLoanFromServer(loanId) {
+      saveLocalCache();
+      const col = getUserLoansCollection();
+      if (!col || !state.cloudReady) return;
+      try {
+        setSyncBadge("syncing", "서버 반영 중...");
+        await deleteDoc(doc(col, loanId));
+        setSyncBadge("ok", "서버 저장됨 ✓");
+      } catch (err) {
+        console.error(err);
+        setSyncBadge("error", "서버 삭제 오류");
+      }
+    }
+
+    async function replaceAllLoansOnServer(newLoans) {
+      state.loans = newLoans;
+      saveLocalCache();
+      renderAll();
+      const col = getUserLoansCollection();
+      if (!col || !state.cloudReady) return;
+      try {
+        setSyncBadge("syncing", "서버 일괄 동기화 중...");
+        const batch = writeBatch(state.db);
+        // Delete existing docs tracked in current snapshot
+        (state._snapshotIds || []).forEach((id) => {
+          batch.delete(doc(col, id));
+        });
+        newLoans.forEach((item) => {
+          batch.set(doc(col, item.id), {
+            ...item,
+            updatedAt: Date.now()
+          });
+        });
+        await batch.commit();
+        setSyncBadge("ok", "서버 저장됨 ✓");
+      } catch (err) {
+        console.error(err);
+        setSyncBadge("error", "서버 동기화 오류");
+      }
+    }
+
+    function initFirebase() {
+      try {
+        // Fallback config if no injected config exists
+        const rawConfig = window.__FIREBASE_CONFIG__ || {
+          apiKey: "AIzaSyDemoKeyForLoanDashboard2026",
+          authDomain: "loan-dashboard-demo.firebaseapp.com",
+          projectId: "loan-dashboard-demo",
+          storageBucket: "loan-dashboard-demo.appspot.com",
+          messagingSenderId: "1234567890",
+          appId: "1:1234567890:web:loan-dashboard-demo"
+        };
+
+        const app = initializeApp(rawConfig);
+        const auth = getAuth(app);
+        state.db = getFirestore(app);
+
+        onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            state.uid = user.uid;
+            state.cloudReady = true;
+            setSyncBadge("ok", "서버 연결됨 ✓");
+            subscribeLoans();
+          } else {
+            try {
+              await signInAnonymously(auth);
+            } catch (authErr) {
+              console.warn("Anonymous auth fallback:", authErr);
+              state.uid = "guest-local-user";
+              state.cloudReady = false;
+              setSyncBadge("syncing", "로컬 모드 (인증 대기)");
+              loadLocalFallback();
+            }
+          }
+        });
+      } catch (e) {
+        console.warn("Firebase init fallback:", e);
+        setSyncBadge("syncing", "로컬 저장 모드");
+        loadLocalFallback();
+      }
+    }
+
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.loans = parsed;
+            renderAll();
+            return;
+          }
+        }
+      } catch (e) {}
+      state.loans = [...SAMPLE_LOANS];
+      renderAll();
+    }
+
+    function subscribeLoans() {
+      const col = getUserLoansCollection();
+      if (!col) return;
+      if (state.unsubscribeSnapshot) {
+        state.unsubscribeSnapshot();
+      }
+
+      let migratedOnce = false;
+      state.unsubscribeSnapshot = onSnapshot(
+        col,
+        async (snap) => {
+          const docs = [];
+          const ids = [];
+          snap.forEach((d) => {
+            ids.push(d.id);
+            docs.push({ id: d.id, ...d.data() });
+          });
+          state._snapshotIds = ids;
+
+          if (docs.length === 0 && !migratedOnce) {
+            migratedOnce = true;
+            try {
+              const localRaw = localStorage.getItem(STORAGE_KEY);
+              if (localRaw) {
+                const localList = JSON.parse(localRaw);
+                if (Array.isArray(localList) && localList.length > 0) {
+                  await replaceAllLoansOnServer(localList);
+                  return;
+                }
+              }
+            } catch (e) {}
+          }
+
+          state.loans = docs;
+          saveLocalCache();
+          setSyncBadge("ok", "서버 저장됨 ✓");
+          renderAll();
+        },
+        (err) => {
+          console.error(err);
+          setSyncBadge("error", "서버 연결 오류");
+          loadLocalFallback();
+        }
+      );
+    }
+
+    function getFilteredSortedLoans() {
+      const q = (state.search || "").trim().toLowerCase();
+      let list = state.loans.filter((loan) => {
+        if (state.typeFilter !== "ALL" && loan.type !== state.typeFilter) return false;
+        if (state.institutionFilter !== "ALL" && loan.institution !== state.institutionFilter) return false;
+        if (q) {
+          const hay = `${loan.name || ""} ${loan.institution || ""} ${loan.type || ""} ${loan.memo || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        switch (state.sortBy) {
+          case "balance-asc":
+            return (Number(a.balance) || 0) - (Number(b.balance) || 0);
+          case "rate-desc":
+            return (Number(b.rate) || 0) - (Number(a.rate) || 0);
+          case "rate-asc":
+            return (Number(a.rate) || 0) - (Number(b.rate) || 0);
+          case "maturity-asc":
+            return (a.maturityDate || "9999-12-31").localeCompare(b.maturityDate || "9999-12-31");
+          case "balance-desc":
+          default:
+            return (Number(b.balance) || 0) - (Number(a.balance) || 0);
+        }
+      });
+
+      return list;
+    }
+
+    function renderSummary() {
+      const totalPrincipal = state.loans.reduce((sum, l) => sum + (Number(l.principal) || 0), 0);
+      const totalBalance = state.loans.reduce((sum, l) => sum + (Number(l.balance) || 0), 0);
+      const repaid = Math.max(0, totalPrincipal - totalBalance);
+      const ratio = totalPrincipal > 0 ? Math.min(100, Math.max(0, (repaid / totalPrincipal) * 100)) : 0;
+
+      const weightedInterest = state.loans.reduce(
+        (sum, l) => sum + (Number(l.balance) || 0) * (Number(l.rate) || 0),
+        0
+      );
+      const avgRate = totalBalance > 0 ? weightedInterest / totalBalance : 0;
+      const monthlyTotal = state.loans.reduce((sum, l) => sum + calcMonthlyPayment(l), 0);
+
+      document.getElementById("totalPrincipalMain").textContent = formatKRW(totalPrincipal);
+      document.getElementById("totalPrincipalSub").textContent = `${formatManwon(totalPrincipal)} (${state.loans.length}건)`;
+
+      document.getElementById("totalBalanceMain").textContent = formatKRW(totalBalance);
+      document.getElementById("totalBalanceSub").textContent = `${formatManwon(totalBalance)}`;
+      document.getElementById("repaidRatioText").textContent = `상환율 ${ratio.toFixed(1)}%`;
+      document.getElementById("repaidProgressBar").style.width = `${ratio}%`;
+
+      document.getElementById("avgRateMain").textContent = `${avgRate.toFixed(2)}%`;
+      document.getElementById("monthlyPaymentMain").textContent = formatKRW(monthlyTotal);
+      document.getElementById("monthlyPaymentSub").textContent = `${formatManwon(monthlyTotal)} / 원리금·원금·만기 반영`;
+    }
+
+    function setupCanvas(canvas) {
+      const parent = canvas.parentElement;
+      const width = Math.max(180, parent ? parent.clientWidth : 320);
+      const height = Math.max(140, parent ? parent.clientHeight : 220);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      return { ctx, width, height };
+    }
+
+    function renderDonutChart() {
+      const canvas = document.getElementById("donutChartCanvas");
+      const legendEl = document.getElementById("donutLegend");
+      if (!canvas || !legendEl) return;
+
+      const { ctx, width, height } = setupCanvas(canvas);
+      const activeLoans = state.loans.filter((l) => (Number(l.balance) || 0) > 0);
+      const total = activeLoans.reduce((s, l) => s + (Number(l.balance) || 0), 0);
+
+      legendEl.innerHTML = "";
+
+      if (activeLoans.length === 0 || total <= 0) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("표시할 대출 잔액이 없습니다.", width / 2, height / 2);
+        return;
+      }
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const maxRadius = Math.max(36, Math.min(cx, cy) - 10);
+      const lineWidth = Math.max(14, Math.min(28, maxRadius * 0.32));
+      const radius = Math.max(24, maxRadius - lineWidth / 2);
+
+      let startAngle = -Math.PI / 2;
+      activeLoans.forEach((loan, idx) => {
+        const val = Number(loan.balance) || 0;
+        const slice = (val / total) * Math.PI * 2;
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, startAngle + slice);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "butt";
+        ctx.stroke();
+
+        startAngle += slice;
+
+        const pct = ((val / total) * 100).toFixed(1);
+        const item = document.createElement("div");
+        item.className = "legend-item";
+        item.innerHTML = `<span class="legend-dot" style="background:${color}"></span><span>${escapeHtml(loan.name)} (${pct}%)</span>`;
+        legendEl.appendChild(item);
+      });
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("총 잔액", cx, cy - 10);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 13px sans-serif";
+      ctx.fillText(formatManwon(total), cx, cy + 9);
+    }
+
+    function renderBarChart() {
+      const canvas = document.getElementById("barChartCanvas");
+      if (!canvas) return;
+      const { ctx, width, height } = setupCanvas(canvas);
+
+      const grouped = new Map();
+      state.loans.forEach((l) => {
+        const key =
+          state.barMode === "type"
+            ? l.type || "기타"
+            : l.institution || "미지정";
+        grouped.set(key, (grouped.get(key) || 0) + (Number(l.balance) || 0));
+      });
+
+      const entries = Array.from(grouped.entries())
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      if (entries.length === 0) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("비교할 대출 잔액 데이터가 없습니다.", width / 2, height / 2);
+        return;
+      }
+
+      const maxVal = Math.max(...entries.map(([, v]) => v));
+      const labelWidth = Math.min(115, Math.max(70, Math.floor(width * 0.24)));
+      const valueTextWidth = 88;
+      const rightPad = 10;
+      const barAreaWidth = Math.max(60, width - labelWidth - valueTextWidth - rightPad);
+      const rowHeight = Math.min(40, Math.max(28, Math.floor((height - 16) / entries.length)));
+      const barHeight = Math.max(12, Math.min(20, rowHeight - 10));
+
+      entries.forEach(([label, val], idx) => {
+        const yTop = 10 + idx * rowHeight;
+        const yMid = yTop + barHeight / 2;
+        const ratio = maxVal > 0 ? val / maxVal : 0;
+        const barW = Math.max(4, ratio * barAreaWidth);
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "600 12px sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const shortLabel = label.length > 9 ? label.slice(0, 8) + "…" : label;
+        ctx.fillText(shortLabel, labelWidth - 10, yMid);
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(labelWidth, yTop, barAreaWidth, barHeight);
+
+        ctx.fillStyle = color;
+        ctx.fillRect(labelWidth, yTop, barW, barHeight);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(formatManwon(val), labelWidth + barAreaWidth + 8, yMid);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function updateInstitutionFilterOptions() {
+      const sel = document.getElementById("institutionFilter");
+      if (!sel) return;
+      const current = state.institutionFilter;
+      const institutions = Array.from(
+        new Set(state.loans.map((l) => (l.institution || "").trim()).filter(Boolean))
+      ).sort();
+
+      sel.innerHTML = `<option value="ALL">전체 금융기관</option>`;
+      institutions.forEach((inst) => {
+        const opt = document.createElement("option");
+        opt.value = inst;
+        opt.textContent = inst;
+        sel.appendChild(opt);
+      });
+
+      if (institutions.includes(current)) {
+        sel.value = current;
+      } else {
+        state.institutionFilter = "ALL";
+        sel.value = "ALL";
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("loanTableBody");
+      if (!tbody) return;
+      const list = getFilteredSortedLoans();
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="12" class="empty-state">
+              등록된 대출이 없거나 검색 조건에 맞는 내역이 없습니다.<br/>
+              상단의 <strong>+ 대출 추가</strong> 또는 <strong>빠른 추가</strong>를 이용해 대출을 등록해 보세요.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map((loan) => {
+          const monthly = calcMonthlyPayment(loan);
+          const isEditing = (field) =>
+            state.inlineEditing &&
+            state.inlineEditing.id === loan.id &&
+            state.inlineEditing.field === field;
+
+          const nameCell = isEditing("name")
+            ? `<input type="text" class="inline-input" data-inline-id="${escapeHtml(loan.id)}" data-inline-field="name" value="${escapeHtml(loan.name)}" />`
+            : `<span class="editable-cell" data-edit-id="${escapeHtml(loan.id)}" data-edit-field="name">${escapeHtml(loan.name)}</span>`;
+
+          const instCell = isEditing("institution")
+            ? `<input type="text" class="inline-input" data-inline-id="${escapeHtml(loan.id)}" data-inline-field="institution" value="${escapeHtml(loan.institution)}" />`
+            : `<span class="editable-cell" data-edit-id="${escapeHtml(loan.id)}" data-edit-field="institution">${escapeHtml(loan.institution || "-")}</span>`;
+
+          const balCell = isEditing("balance")
+            ? `<input type="text" class="inline-input" data-inline-id="${escapeHtml(loan.id)}" data-inline-field="balance" value="${Number(loan.balance) || 0}" />`
+            : `<span class="editable-cell" data-edit-id="${escapeHtml(loan.id)}" data-edit-field="balance">${formatKRW(loan.balance)}</span>`;
+
+          const rateCell = isEditing("rate")
+            ? `<input type="text" class="inline-input" style="width:76px;" data-inline-id="${escapeHtml(loan.id)}" data-inline-field="rate" value="${Number(loan.rate) || 0}" />`
+            : `<span class="editable-cell" data-edit-id="${escapeHtml(loan.id)}" data-edit-field="rate">${(Number(loan.rate) || 0).toFixed(2)}%</span>`;
+
+          const matCell = isEditing("maturityDate")
+            ? `<input type="date" class="inline-input" style="width:136px;" data-inline-id="${escapeHtml(loan.id)}" data-inline-field="maturityDate" value="${escapeHtml(loan.maturityDate || "")}" />`
+            : `<span class="editable-cell" data-edit-id="${escapeHtml(loan.id)}" data-edit-field="maturityDate">${escapeHtml(loan.maturityDate || "-")}</span>`;
+
+          return `
+            <tr>
+              <td><strong>${nameCell}</strong></td>
+              <td>${instCell}</td>
+              <td><span class="badge">${escapeHtml(loan.type || "기타")}</span></td>
+              <td>${escapeHtml(loan.method || "원리금균등")}</td>
+              <td class="num">${formatKRW(loan.principal)}</td>
+              <td class="num"><strong>${balCell}</strong></td>
+              <td class="num">${rateCell}</td>
+              <td class="num">${formatKRW(monthly)}</td>
+              <td>${matCell}</td>
+              <td>${loan.payDay ? `${loan.payDay}일` : "-"}</td>
+              <td style="max-width:180px; color:var(--text-muted); font-size:0.82rem;">${escapeHtml(loan.memo || "-")}</td>
+              <td class="num">
+                <div class="row-actions">
+                  <button type="button" class="btn-sm" data-action="open-repay" data-id="${escapeHtml(loan.id)}">상환</button>
+                  <button type="button" class="btn-sm" data-action="open-edit-modal" data-id="${escapeHtml(loan.id)}">수정</button>
+                  <button type="button" class="btn-sm btn-danger-soft" data-action="delete-loan" data-id="${escapeHtml(loan.id)}">삭제</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      const activeInput = tbody.querySelector(".inline-input");
+      if (activeInput) {
+        activeInput.focus();
+        if (activeInput.type === "text") {
+          const len = activeInput.value.length;
+          activeInput.setSelectionRange(len, len);
+        }
+      }
+    }
+
+    function renderAll() {
+      updateInstitutionFilterOptions();
+      renderSummary();
+      renderTable();
+      requestAnimationFrame(() => {
+        renderDonutChart();
+        renderBarChart();
+      });
+    }
+
+    function openLoanModal(loanId = null) {
+      const backdrop = document.getElementById("loanModalBackdrop");
+      const titleEl = document.getElementById("loanModalTitle");
+      const errEl = document.getElementById("loanFormError");
+      errEl.classList.remove("visible");
+      errEl.textContent = "";
+
+      if (loanId) {
+        const found = state.loans.find((l) => l.id === loanId);
+        if (!found) return;
+        titleEl.textContent = "대출 정보 수정";
+        document.getElementById("loanIdInput").value = found.id;
+        document.getElementById("loanNameInput").value = found.name || "";
+        document.getElementById("loanInstitutionInput").value = found.institution || "";
+        document.getElementById("loanTypeInput").value = found.type || "주택담보";
+        document.getElementById("loanMethodInput").value = found.method || "원리금균등";
+        document.getElementById("loanPrincipalInput").value = found.principal ?? "";
+        document.getElementById("loanBalanceInput").value = found.balance ?? "";
+        document.getElementById("loanRateInput").value = found.rate ?? "";
+        document.getElementById("loanTermMonthsInput").value = found.termMonths ?? 120;
+        document.getElementById("loanMaturityInput").value = found.maturityDate || "";
+        document.getElementById("loanPayDayInput").value = found.payDay || "";
+        document.getElementById("loanMemoInput").value = found.memo || "";
+      } else {
+        titleEl.textContent = "대출 추가";
+        document.getElementById("loanIdInput").value = "";
+        document.getElementById("loanNameInput").value = "";
+        document.getElementById("loanInstitutionInput").value = "";
+        document.getElementById("loanTypeInput").value = "신용대출";
+        document.getElementById("loanMethodInput").value = "원리금균등";
+        document.getElementById("loanPrincipalInput").value = "";
+        document.getElementById("loanBalanceInput").value = "";
+        document.getElementById("loanRateInput").value = "";
+        document.getElementById("loanTermMonthsInput").value = "60";
+        document.getElementById("loanMaturityInput").value = "";
+        document.getElementById("loanPayDayInput").value = "25";
+        document.getElementById("loanMemoInput").value = "";
+      }
+
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      document.getElementById("loanNameInput").focus();
+    }
+
+    function closeLoanModal() {
+      const backdrop = document.getElementById("loanModalBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+
+    async function handleSaveLoanFromModal() {
+      const errEl = document.getElementById("loanFormError");
+      const id = document.getElementById("loanIdInput").value.trim();
+      const name = document.getElementById("loanNameInput").value.trim();
+      const institution = document.getElementById("loanInstitutionInput").value.trim();
+      const type = document.getElementById("loanTypeInput").value;
+      const method = document.getElementById("loanMethodInput").value;
+      const principalRaw = document.getElementById("loanPrincipalInput").value.trim();
+      const balanceRaw = document.getElementById("loanBalanceInput").value.trim();
+      const rateRaw = document.getElementById("loanRateInput").value.trim();
+      const termMonths = Math.max(1, parseInt(document.getElementById("loanTermMonthsInput").value, 10) || 60);
+      const maturityDate = document.getElementById("loanMaturityInput").value;
+      const payDayVal = parseInt(document.getElementById("loanPayDayInput").value, 10);
+      const payDay = payDayVal >= 1 && payDayVal <= 31 ? payDayVal : null;
+      const memo = document.getElementById("loanMemoInput").value.trim();
+
+      if (!name) {
+        errEl.textContent = "대출명을 입력해 주세요.";
+        errEl.classList.add("visible");
+        return;
+      }
+
+      const principal = parseNum(principalRaw, NaN);
+      const balance = balanceRaw === "" ? principal : parseNum(balanceRaw, NaN);
+      const rate = parseNum(rateRaw, 0);
+
+      if (!Number.isFinite(principal) || principal <= 0) {
+        errEl.textContent = "대출 원금을 0보다 큰 숫자로 입력해 주세요.";
+        errEl.classList.add("visible");
+        return;
+      }
+
+      if (!Number.isFinite(balance) || balance < 0) {
+        errEl.textContent = "현재 잔액을 0 이상의 숫자로 입력해 주세요.";
+        errEl.classList.add("visible");
+        return;
+      }
+
+      const loanObj = {
+        id: id || "loan-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        name,
+        institution: institution || "금융기관 미입력",
+        type,
+        method,
+        principal: Math.round(principal),
+        balance: Math.round(balance),
+        rate: Number(rate.toFixed(2)),
+        termMonths,
+        maturityDate,
+        payDay,
+        memo
+      };
+
+      if (id) {
+        state.loans = state.loans.map((l) => (l.id === id ? loanObj : l));
+        showToast("대출 정보가 수정되었습니다.");
+      } else {
+        state.loans = [loanObj, ...state.loans];
+        showToast("새 대출이 추가되었습니다.");
+      }
+
+      closeLoanModal();
+      renderAll();
+      await persistLoan(loanObj);
+    }
+
+    async function handleQuickAdd() {
+      const nameEl = document.getElementById("quickName");
+      const instEl = document.getElementById("quickInstitution");
+      const balEl = document.getElementById("quickBalance");
+      const rateEl = document.getElementById("quickRate");
+
+      const name = nameEl.value.trim();
+      if (!name) {
+        showToast("빠른 추가할 대출명을 입력해 주세요.");
+        nameEl.focus();
+        return;
+      }
+
+      const balance = Math.max(0, Math.round(parseNum(balEl.value, 10000000)));
+      const rate = Math.max(0, Number(parseNum(rateEl.value, 4.0).toFixed(2)));
+      const institution = instEl.value.trim() || "직접입력 은행";
+
+      const newLoan = {
+        id: "loan-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        name,
+        institution,
+        type: "신용대출",
+        method: "원리금균등",
+        principal: balance,
+        balance,
+        rate,
+        termMonths: 60,
+        maturityDate: "",
+        payDay: 25,
+        memo: ""
+      };
+
+      state.loans = [newLoan, ...state.loans];
+      nameEl.value = "";
+      instEl.value = "";
+      balEl.value = "";
+      rateEl.value = "";
+
+      renderAll();
+      showToast(`'${name}' 대출이 추가되었습니다.`);
+      await persistLoan(newLoan);
+    }
+
+    function openRepayModal(loanId) {
+      const loan = state.loans.find((l) => l.id === loanId);
+      if (!loan) return;
+      state.repayTargetId = loanId;
+      document.getElementById("repayLoanInfo").textContent =
+        `${loan.name} (${loan.institution}) — 현재 잔액: ${formatKRW(loan.balance)}`;
+      document.getElementById("repayAmountInput").value = "";
+      const backdrop = document.getElementById("repayModalBackdrop");
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      document.getElementById("repayAmountInput").focus();
+    }
+
+    function closeRepayModal() {
+      state.repayTargetId = null;
+      const backdrop = document.getElementById("repayModalBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+
+    async function confirmRepay() {
+      const id = state.repayTargetId;
+      if (!id) return;
+      const loan = state.loans.find((l) => l.id === id);
+      if (!loan) return;
+
+      const amount = Math.max(0, Math.round(parseNum(document.getElementById("repayAmountInput").value, 0)));
+      if (amount <= 0) {
+        showToast("상환할 금액을 입력해 주세요.");
+        return;
+      }
+
+      const nextBalance = Math.max(0, (Number(loan.balance) || 0) - amount);
+      const updated = { ...loan, balance: nextBalance };
+      state.loans = state.loans.map((l) => (l.id === id ? updated : l));
+
+      closeRepayModal();
+      renderAll();
+      showToast(`${formatKRW(amount)} 상환이 반영되었습니다.`);
+      await persistLoan(updated);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      state.pendingConfirmCallback = onConfirm;
+      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalMessage").textContent = message;
+      const backdrop = document.getElementById("confirmModalBackdrop");
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+    }
+
+    function closeConfirmModal() {
+      state.pendingConfirmCallback = null;
+      const backdrop = document.getElementById("confirmModalBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+
+    async function commitInlineEdit(inputEl) {
+      if (!inputEl) return;
+      const id = inputEl.dataset.inlineId;
+      const field = inputEl.dataset.inlineField;
+      const target = state.loans.find((l) => l.id === id);
+      state.inlineEditing = null;
+
+      if (!target || !field) {
+        renderTable();
+        return;
+      }
+
+      const rawVal = inputEl.value;
+      const updated = { ...target };
+
+      if (field === "name") {
+        const v = rawVal.trim();
+        if (v) updated.name = v;
+      } else if (field === "institution") {
+        updated.institution = rawVal.trim() || "금융기관 미입력";
+      } else if (field === "balance") {
+        const n = parseNum(rawVal, NaN);
+        if (Number.isFinite(n) && n >= 0) updated.balance = Math.round(n);
+      } else if (field === "rate") {
+        const n = parseNum(rawVal, NaN);
+        if (Number.isFinite(n) && n >= 0) updated.rate = Number(n.toFixed(2));
+      } else if (field === "maturityDate") {
+        updated.maturityDate = rawVal;
+      }
+
+      state.loans = state.loans.map((l) => (l.id === id ? updated : l));
+      renderAll();
+      showToast("변경 사항이 저장되었습니다.");
+      await persistLoan(updated);
+    }
+
+    function exportCsv() {
+      const headers = ["대출명", "금융기관", "유형", "상환방식", "대출원금", "현재잔액", "금리(%)", "만기일", "납입일", "메모"];
+      const rows = state.loans.map((l) => [
+        l.name,
+        l.institution,
+        l.type,
+        l.method,
+        l.principal,
+        l.balance,
+        l.rate,
+        l.maturityDate || "",
+        l.payDay || "",
+        l.memo || ""
+      ]);
+      const csvContent =
+        "﻿" +
+        [headers, ...rows]
+          .map((r) => r.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+          .join("
+");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `대출현황_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV 파일을 다운로드했습니다.");
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state.loans, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `대출백업_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("JSON 백업 파일을 다운로드했습니다.");
+    }
+
+    function bindEvents() {
+      document.addEventListener("click", async (e) => {
+        const actionEl = e.target.closest("[data-action]");
+        if (actionEl) {
+          const action = actionEl.dataset.action;
+          const id = actionEl.dataset.id;
+
+          if (action === "open-add-modal") {
+            openLoanModal(null);
+          } else if (action === "close-loan-modal") {
+            closeLoanModal();
+          } else if (action === "save-loan") {
+            await handleSaveLoanFromModal();
+          } else if (action === "quick-add") {
+            await handleQuickAdd();
+          } else if (action === "open-edit-modal") {
+            openLoanModal(id);
+          } else if (action === "open-repay") {
+            openRepayModal(id);
+          } else if (action === "close-repay-modal") {
+            closeRepayModal();
+          } else if (action === "confirm-repay") {
+            await confirmRepay();
+          } else if (action === "delete-loan") {
+            const target = state.loans.find((l) => l.id === id);
+            openConfirmModal(
+              "대출 삭제",
+              `'${target ? target.name : "해당"}' 대출 내역을 삭제하시겠습니까?`,
+              async () => {
+                state.loans = state.loans.filter((l) => l.id !== id);
+                renderAll();
+                showToast("대출 내역이 삭제되었습니다.");
+                await removeLoanFromServer(id);
+              }
+            );
+          } else if (action === "close-confirm-modal") {
+            closeConfirmModal();
+          } else if (action === "export-csv") {
+            exportCsv();
+          } else if (action === "export-json") {
+            exportJson();
+          } else if (action === "trigger-import") {
+            document.getElementById("jsonFileInput").click();
+          } else if (action === "load-sample") {
+            openConfirmModal(
+              "샘플 데이터 불러오기",
+              "기존 내역을 대체하고 샘플 대출 데이터 3건을 불러오시겠습니까?",
+              async () => {
+                const fresh = SAMPLE_LOANS.map((item, i) => ({
+                  ...item,
+                  id: "sample-" + Date.now() + "-" + i
+                }));
+                await replaceAllLoansOnServer(fresh);
+                showToast("샘플 데이터를 불러왔습니다.");
+              }
+            );
+          } else if (action === "clear-all") {
+            openConfirmModal(
+              "전체 초기화",
+              "모든 대출 내역을 삭제하고 초기화하시겠습니까?",
+              async () => {
+                await replaceAllLoansOnServer([]);
+                showToast("모든 대출 내역이 초기화되었습니다.");
+              }
+            );
+          }
+          return;
+        }
+
+        // Repayment preset buttons
+        const repayPreset = e.target.closest("[data-repay-add]");
+        if (repayPreset) {
+          const loan = state.loans.find((l) => l.id === state.repayTargetId);
+          const curBal = loan ? Number(loan.balance) || 0 : 0;
+          const preset = repayPreset.dataset.repayAdd;
+          const inputEl = document.getElementById("repayAmountInput");
+          if (preset === "FULL") {
+            inputEl.value = String(curBal);
+          } else {
+            const curInput = parseNum(inputEl.value, 0);
+            inputEl.value = String(Math.min(curBal, curInput + parseNum(preset, 0)));
+          }
+          return;
+        }
+
+        // Bar mode toggle
+        const modeBtn = e.target.closest("[data-bar-mode]");
+        if (modeBtn) {
+          state.barMode = modeBtn.dataset.barMode;
+          localStorage.setItem(BAR_MODE_KEY, state.barMode);
+          document.querySelectorAll("[data-bar-mode]").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.barMode === state.barMode);
+          });
+          renderBarChart();
+          return;
+        }
+
+        // Inline cell click
+        const editCell = e.target.closest("[data-edit-id]");
+        if (editCell) {
+          state.inlineEditing = {
+            id: editCell.dataset.editId,
+            field: editCell.dataset.editField
+          };
+          renderTable();
+          return;
+        }
+
+        // Backdrop click close
+        if (e.target.id === "loanModalBackdrop") closeLoanModal();
+        if (e.target.id === "repayModalBackdrop") closeRepayModal();
+        if (e.target.id === "confirmModalBackdrop") closeConfirmModal();
+      });
+
+      document.getElementById("confirmActionBtn").addEventListener("click", async () => {
+        const cb = state.pendingConfirmCallback;
+        closeConfirmModal();
+        if (typeof cb === "function") {
+          await cb();
+        }
+      });
+
+      document.addEventListener("keydown", async (e) => {
+        if (e.target.matches(".inline-input")) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            await commitInlineEdit(e.target);
+          } else if (e.key === "Escape") {
+            state.inlineEditing = null;
+            renderTable();
+          }
+          return;
+        }
+
+        if (e.target.closest("#quickAddBar") && e.key === "Enter") {
+          e.preventDefault();
+          await handleQuickAdd();
+          return;
+        }
+
+        if (e.key === "Escape") {
+          closeLoanModal();
+          closeRepayModal();
+          closeConfirmModal();
+        }
+      });
+
+      document.addEventListener(
+        "blur",
+        async (e) => {
+          if (e.target.matches(".inline-input")) {
+            await commitInlineEdit(e.target);
+          }
+        },
+        true
+      );
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderTable();
+      });
+
+      document.getElementById("typeFilter").addEventListener("change", (e) => {
+        state.typeFilter = e.target.value;
+        renderTable();
+      });
+
+      document.getElementById("institutionFilter").addEventListener("change", (e) => {
+        state.institutionFilter = e.target.value;
+        renderTable();
+      });
+
+      document.getElementById("sortSelect").addEventListener("change", (e) => {
+        state.sortBy = e.target.value;
+        renderTable();
+      });
+
+      document.getElementById("jsonFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!Array.isArray(parsed)) {
+            showToast("올바른 대출 JSON 배열 형식이 아닙니다.");
+            return;
+          }
+          const normalized = parsed.map((item, idx) => ({
+            id: item.id || "imp-" + Date.now() + "-" + idx,
+            name: String(item.name || "가져온 대출").trim(),
+            institution: String(item.institution || "금융기관 미입력").trim(),
+            type: String(item.type || "기타"),
+            method: String(item.method || "원리금균등"),
+            principal: Math.max(0, Math.round(parseNum(item.principal, 0))),
+            balance: Math.max(0, Math.round(parseNum(item.balance, 0))),
+            rate: Math.max(0, Number(parseNum(item.rate, 0).toFixed(2))),
+            termMonths: Math.max(1, parseInt(item.termMonths, 10) || 60),
+            maturityDate: item.maturityDate || "",
+            payDay: item.payDay || null,
+            memo: item.memo || ""
+          }));
+          await replaceAllLoansOnServer(normalized);
+          showToast(`${normalized.length}건의 대출 데이터를 복원했습니다.`);
+        } catch (err) {
+          console.error(err);
+          showToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => {
+          requestAnimationFrame(() => {
+            renderDonutChart();
+            renderBarChart();
+          });
+        });
+        const c1 = document.getElementById("donutChartCanvas");
+        const c2 = document.getElementById("barChartCanvas");
+        if (c1 && c1.parentElement) ro.observe(c1.parentElement);
+        if (c2 && c2.parentElement) ro.observe(c2.parentElement);
+      }
+
+      window.addEventListener("resize", () => {
+        requestAnimationFrame(() => {
+          renderDonutChart();
+          renderBarChart();
+        });
+      });
+    }
+
+    // Boot
+    bindEvents();
+    loadLocalFallback();
+    initFirebase();
+  </script>
 </body>
 </html>
