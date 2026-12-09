@@ -827,7 +827,7 @@
 
     <div id="dataLoadingBox" class="data-loading-box">
       <span class="spinner"></span>
-      <span id="dataLoadingText">Google 계정 데이터를 불러오는 중입니다...</span>
+      <span id="dataLoadingText">데이터를 불러오는 중입니다...</span>
     </div>
 
     <div id="permissionNotice" class="auth-only-notice">
@@ -1250,7 +1250,7 @@
       return Boolean(currentEmail && ALLOWED_EDITOR_EMAILS.includes(currentEmail));
     }
 
-    function setDataLoading(loading, message = "Google 계정 데이터를 불러오는 중입니다...") {
+    function setDataLoading(loading, message = "데이터를 불러오는 중입니다...") {
       state.isDataLoading = Boolean(loading);
       const box = document.getElementById("dataLoadingBox");
       const textEl = document.getElementById("dataLoadingText");
@@ -1695,7 +1695,7 @@
           if (user) {
             state.uid = user.uid;
             state.cloudReady = true;
-            setDataLoading(true, `${user.email || "Google 계정"}의 대출 데이터를 불러오는 중입니다...`);
+            setDataLoading(true, `대출 데이터를 불러오는 중입니다...`);
             updateEditorPermissionsUI();
             setSyncBadge("syncing", "데이터 로딩 중...");
             subscribeLoans();
