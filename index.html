@@ -595,6 +595,38 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    .auth-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .btn-google {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      padding: 4px 11px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .btn-google:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
   </style>
 </head>
 <body>
@@ -604,7 +636,12 @@
         <h1>대출 현황 대시보드</h1>
         <div class="header-subtitle">
           <span>대출 잔액·금리·월 상환액을 한눈에 관리하고 실시간으로 수정할 수 있습니다.</span>
-          <span id="syncBadge" class="sync-badge syncing">서버 연결 중...</span>
+          <div class="auth-controls">
+            <span id="syncBadge" class="sync-badge syncing">로그인 확인 중...</span>
+            <span id="userEmailChip" class="user-chip" style="display:none;"></span>
+            <button type="button" id="googleLoginBtn" class="btn-google" data-action="google-login">Google 로그인</button>
+            <button type="button" id="googleLogoutBtn" class="btn-sm" data-action="google-logout" style="display:none; border-radius:999px;">로그아웃</button>
+          </div>
         </div>
       </div>
       <div class="header-actions" id="headerActions">
@@ -861,7 +898,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore,
       collection,
@@ -941,6 +978,7 @@
       pendingConfirmCallback: null,
       inlineEditing: null,
       uid: null,
+      auth: null,
       db: null,
       cloudReady: false,
       unsubscribeSnapshot: null,
@@ -1155,27 +1193,85 @@
       );
     }
 
+    function updateAuthUI(user) {
+      const loginBtn = document.getElementById("googleLoginBtn");
+      const logoutBtn = document.getElementById("googleLogoutBtn");
+      const emailChip = document.getElementById("userEmailChip");
+      if (!loginBtn || !logoutBtn || !emailChip) return;
+
+      if (user) {
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-flex";
+        emailChip.style.display = "inline-flex";
+        emailChip.textContent = user.email || user.displayName || "Google 계정 연결됨";
+      } else {
+        loginBtn.style.display = "inline-flex";
+        logoutBtn.style.display = "none";
+        emailChip.style.display = "none";
+        emailChip.textContent = "";
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!state.auth) {
+        showToast("Firebase 인증 모듈이 초기화되지 않았습니다.");
+        return;
+      }
+      try {
+        setSyncBadge("syncing", "Google 로그인 중...");
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithPopup(state.auth, provider);
+        showToast("Google 계정으로 로그인되었습니다.");
+      } catch (err) {
+        console.error("Google sign-in error:", err);
+        setSyncBadge("error", "로그인 실패 (" + (err.code || "오류") + ")");
+        showToast("Google 로그인 실패: " + (err.message || err.code || "도메인/팝업 확인"));
+      }
+    }
+
+    async function handleGoogleLogout() {
+      if (!state.auth) return;
+      try {
+        if (state.unsubscribeSnapshot) {
+          state.unsubscribeSnapshot();
+          state.unsubscribeSnapshot = null;
+        }
+        await signOut(state.auth);
+        state.uid = null;
+        state.cloudReady = false;
+        state._snapshotIds = [];
+        updateAuthUI(null);
+        setSyncBadge("syncing", "로그아웃됨 (로컬 모드)");
+        showToast("로그아웃되었습니다.");
+      } catch (err) {
+        console.error("Sign-out error:", err);
+        showToast("로그아웃 중 오류가 발생했습니다.");
+      }
+    }
+
     function initFirebase() {
       try {
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
+        state.auth = auth;
         state.db = getFirestore(app);
 
-        onAuthStateChanged(auth, async (user) => {
+        onAuthStateChanged(auth, (user) => {
+          updateAuthUI(user);
           if (user) {
             state.uid = user.uid;
             state.cloudReady = true;
             setSyncBadge("ok", "서버 연결됨 ✓");
             subscribeLoans();
           } else {
-            try {
-              setSyncBadge("syncing", "서버 인증 중...");
-              await signInAnonymously(auth);
-            } catch (authErr) {
-              console.error("Firebase anonymous auth error:", authErr);
-              state.cloudReady = false;
-              setSyncBadge("error", "인증 실패 (Anonymous 로그인 확인)");
+            if (state.unsubscribeSnapshot) {
+              state.unsubscribeSnapshot();
+              state.unsubscribeSnapshot = null;
             }
+            state.uid = null;
+            state.cloudReady = false;
+            setSyncBadge("syncing", "로그인 필요 (로컬 저장 중)");
           }
         });
       } catch (e) {
@@ -1799,7 +1895,11 @@
           const action = actionEl.dataset.action;
           const id = actionEl.dataset.id;
 
-          if (action === "open-add-modal") {
+          if (action === "google-login") {
+            await handleGoogleLogin();
+          } else if (action === "google-logout") {
+            await handleGoogleLogout();
+          } else if (action === "open-add-modal") {
             openLoanModal(null);
           } else if (action === "close-loan-modal") {
             closeLoanModal();
