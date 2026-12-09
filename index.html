@@ -627,6 +627,118 @@
       background: #f8fafc;
       border-color: #94a3b8;
     }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .trend-section {
+      margin-bottom: 24px;
+    }
+
+    .trend-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .trend-controls .input-control {
+      width: auto;
+      min-width: 180px;
+    }
+
+    .trend-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .trend-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .trend-kpis {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .trend-kpi-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .trend-kpi-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .trend-kpi-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .trend-log-wrap {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 210px;
+      overflow: auto;
+    }
+
+    .trend-log-table {
+      width: 100%;
+      min-width: 540px;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .trend-log-table th {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+    }
+
+    .trend-log-table th.num,
+    .trend-log-table td.num {
+      text-align: right;
+    }
+
+    .trend-log-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .delta-pos {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .delta-neg {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .delta-zero {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -650,7 +762,7 @@
         <button type="button" data-action="export-json">JSON 백업</button>
         <button type="button" data-action="trigger-import">JSON 복원</button>
         <button type="button" data-action="load-sample">샘플 데이터</button>
-        <button type="button" class="btn-danger-soft" data-action="clear-all">전체 초기화</button>
+        <button type="button" id="clearAllBtn" class="btn-danger-soft" data-action="clear-all" disabled>전체 초기화</button>
         <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
       </div>
     </header>
@@ -710,6 +822,69 @@
       </div>
     </section>
 
+    <section class="card trend-section" id="trendSection">
+      <div class="chart-card-header">
+        <div>
+          <h2 class="chart-card-title">대출 항목별 변화 추이 분석</h2>
+          <div style="font-size:0.78rem; color:var(--text-muted);">항목별 잔액·금리 변동 이력과 구간 증감을 추이로 분석합니다.</div>
+        </div>
+        <div class="trend-controls">
+          <select class="input-control" id="trendLoanSelect">
+            <option value="">분석할 대출 항목 선택</option>
+          </select>
+          <div class="seg-group" id="trendMetricGroup">
+            <button type="button" class="seg-btn active" data-trend-metric="balance">잔액 추이</button>
+            <button type="button" class="seg-btn" data-trend-metric="rate">금리 추이</button>
+          </div>
+          <button type="button" class="btn-sm" id="recordSnapshotBtn" data-action="record-snapshot">현재 스냅샷 기록</button>
+        </div>
+      </div>
+
+      <div class="trend-kpis">
+        <div class="trend-kpi-box">
+          <div class="trend-kpi-label">최초 기록</div>
+          <div class="trend-kpi-val" id="trendInitialVal">-</div>
+        </div>
+        <div class="trend-kpi-box">
+          <div class="trend-kpi-label">현재/최근 기록</div>
+          <div class="trend-kpi-val" id="trendLatestVal">-</div>
+        </div>
+        <div class="trend-kpi-box">
+          <div class="trend-kpi-label">누적 변화량</div>
+          <div class="trend-kpi-val" id="trendDeltaVal">-</div>
+        </div>
+        <div class="trend-kpi-box">
+          <div class="trend-kpi-label">기록 건수</div>
+          <div class="trend-kpi-val" id="trendCountVal">0건</div>
+        </div>
+      </div>
+
+      <div class="chart-canvas-wrap" style="height: 220px;">
+        <canvas id="trendChartCanvas"></canvas>
+      </div>
+
+      <div class="trend-log-wrap">
+        <table class="trend-log-table">
+          <thead>
+            <tr>
+              <th>기록 일시</th>
+              <th>구분</th>
+              <th class="num">잔액</th>
+              <th class="num">금리</th>
+              <th class="num">이전 대비 변화</th>
+            </tr>
+          </thead>
+          <tbody id="trendLogBody">
+            <tr>
+              <td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">
+                로그인 후 대출 항목을 선택하면 변화 추이가 표시됩니다.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card">
       <div class="quick-add-bar" id="quickAddBar">
         <input type="text" class="input-control" id="quickName" placeholder="빠른 대출명 입력 (예: 신용대출)" />
@@ -724,13 +899,10 @@
           <input type="search" class="input-control" id="searchInput" placeholder="대출명·기관·메모 검색..." />
           <select class="input-control" id="typeFilter">
             <option value="ALL">전체 유형</option>
-            <option value="주택담보">주택담보</option>
             <option value="담보대출">담보대출</option>
             <option value="계약대출">계약대출</option>
-            <option value="전세자금">전세자금</option>
             <option value="신용대출">신용대출</option>
             <option value="사업자대출">사업자대출</option>
-            <option value="자동차대출">자동차대출</option>
             <option value="기타">기타</option>
           </select>
           <select class="input-control" id="institutionFilter">
@@ -799,13 +971,10 @@
           <div class="form-field">
             <label for="loanTypeInput">대출 유형</label>
             <select class="input-control" id="loanTypeInput">
-              <option value="주택담보">주택담보</option>
               <option value="담보대출">담보대출</option>
               <option value="계약대출">계약대출</option>
-              <option value="전세자금">전세자금</option>
               <option value="신용대출">신용대출</option>
               <option value="사업자대출">사업자대출</option>
-              <option value="자동차대출">자동차대출</option>
               <option value="기타">기타</option>
             </select>
           </div>
@@ -929,9 +1098,9 @@
     const SAMPLE_LOANS = [
       {
         id: "sample-1",
-        name: "주택담보대출 (고정)",
+        name: "담보대출 (고정)",
         institution: "KB국민은행",
-        type: "주택담보",
+        type: "담보대출",
         method: "원리금균등",
         principal: 250000000,
         balance: 218000000,
@@ -943,9 +1112,9 @@
       },
       {
         id: "sample-2",
-        name: "전세자금대출",
+        name: "계약대출",
         institution: "신한은행",
-        type: "전세자금",
+        type: "계약대출",
         method: "만기일시",
         principal: 120000000,
         balance: 120000000,
@@ -973,6 +1142,9 @@
 
     let state = {
       loans: [],
+      history: [],
+      selectedTrendLoanId: "",
+      trendMetric: "balance",
       barMode: "institution",
       search: "",
       typeFilter: "ALL",
@@ -986,7 +1158,9 @@
       db: null,
       cloudReady: false,
       unsubscribeSnapshot: null,
-      _snapshotIds: []
+      unsubscribeHistorySnapshot: null,
+      _snapshotIds: [],
+      _historySnapshotIds: []
     };
 
     try {
@@ -1070,11 +1244,60 @@
       return collection(state.db, "users", state.uid, "loans");
     }
 
-    async function persistLoan(loan) {
+    function getUserHistoryCollection() {
+      if (!state.db || !state.uid) return null;
+      return collection(state.db, "users", state.uid, "loanHistory");
+    }
+
+    async function appendLoanHistory(loan, eventLabel = "변경") {
+      if (!loan || !loan.id) return;
+      const now = Date.now();
+      const entry = {
+        id: "hist-" + now + "-" + Math.random().toString(36).slice(2, 7),
+        loanId: loan.id,
+        loanName: loan.name || "대출 항목",
+        balance: Number(loan.balance) || 0,
+        principal: Number(loan.principal) || 0,
+        rate: Number(loan.rate) || 0,
+        eventLabel,
+        recordedAt: now
+      };
+
+      const itemEntries = state.history
+        .filter((h) => h.loanId === loan.id)
+        .sort((a, b) => (a.recordedAt || 0) - (b.recordedAt || 0));
+      const lastEntry = itemEntries[itemEntries.length - 1];
+
+      if (
+        lastEntry &&
+        eventLabel === "동기화" &&
+        Number(lastEntry.balance) === entry.balance &&
+        Number(lastEntry.rate) === entry.rate
+      ) {
+        return;
+      }
+
+      state.history = [...state.history, entry];
+      if (!state.selectedTrendLoanId) {
+        state.selectedTrendLoanId = loan.id;
+      }
+      renderTrendAnalysis();
+
+      const hCol = getUserHistoryCollection();
+      if (hCol && state.cloudReady) {
+        try {
+          await setDoc(doc(hCol, entry.id), entry);
+        } catch (err) {
+          console.error("History write error:", err);
+        }
+      }
+    }
+
+    async function persistLoan(loan, eventLabel = "저장") {
       saveLocalCache();
       const col = getUserLoansCollection();
       if (!col || !state.cloudReady) {
-        setSyncBadge("syncing", "로컬 저장됨");
+        setSyncBadge("syncing", "Google 로그인 필요");
         return;
       }
       try {
@@ -1083,6 +1306,7 @@
           ...loan,
           updatedAt: Date.now()
         });
+        await appendLoanHistory(loan, eventLabel);
         setSyncBadge("ok", "서버 저장됨 ✓");
       } catch (err) {
         console.error(err);
@@ -1108,13 +1332,13 @@
       }
     }
 
-    async function replaceAllLoansOnServer(newLoans) {
+    async function replaceAllLoansOnServer(newLoans, eventLabel = "일괄 반영") {
       state.loans = newLoans;
       saveLocalCache();
       renderAll();
       const col = getUserLoansCollection();
       if (!col || !state.cloudReady) {
-        setSyncBadge("syncing", "로컬 저장됨");
+        setSyncBadge("syncing", "Google 로그인 필요");
         return;
       }
       try {
@@ -1130,6 +1354,23 @@
           });
         });
         await batch.commit();
+
+        if (newLoans.length === 0) {
+          const hBatch = writeBatch(state.db);
+          const hCol = getUserHistoryCollection();
+          if (hCol) {
+            (state._historySnapshotIds || []).forEach((id) => {
+              hBatch.delete(doc(hCol, id));
+            });
+            await hBatch.commit();
+          }
+          state.history = [];
+          renderTrendAnalysis();
+        } else {
+          for (const item of newLoans) {
+            await appendLoanHistory(item, eventLabel);
+          }
+        }
         setSyncBadge("ok", "서버 저장됨 ✓");
       } catch (err) {
         console.error(err);
@@ -1187,6 +1428,9 @@
 
           state.loans = docs;
           saveLocalCache();
+          for (const item of docs) {
+            await appendLoanHistory(item, "동기화");
+          }
           setSyncBadge("ok", "서버 저장됨 ✓");
           renderAll();
         },
@@ -1195,6 +1439,25 @@
           setSyncBadge("error", "서버 연결 오류 (규칙/도메인 확인)");
         }
       );
+
+      const hCol = getUserHistoryCollection();
+      if (hCol) {
+        if (state.unsubscribeHistorySnapshot) {
+          state.unsubscribeHistorySnapshot();
+        }
+        state.unsubscribeHistorySnapshot = onSnapshot(hCol, (hSnap) => {
+          const hDocs = [];
+          const hIds = [];
+          hSnap.forEach((d) => {
+            hIds.push(d.id);
+            hDocs.push({ id: d.id, ...d.data() });
+          });
+          state._historySnapshotIds = hIds;
+          hDocs.sort((a, b) => (a.recordedAt || 0) - (b.recordedAt || 0));
+          state.history = hDocs;
+          renderTrendAnalysis();
+        });
+      }
     }
 
     function resetToLoggedOutState() {
@@ -1202,10 +1465,17 @@
         state.unsubscribeSnapshot();
         state.unsubscribeSnapshot = null;
       }
+      if (state.unsubscribeHistorySnapshot) {
+        state.unsubscribeHistorySnapshot();
+        state.unsubscribeHistorySnapshot = null;
+      }
       state.uid = null;
       state.cloudReady = false;
       state._snapshotIds = [];
+      state._historySnapshotIds = [];
       state.loans = [];
+      state.history = [];
+      state.selectedTrendLoanId = "";
       state.inlineEditing = null;
       state.repayTargetId = null;
       renderAll();
@@ -1215,6 +1485,10 @@
       const loginBtn = document.getElementById("googleLoginBtn");
       const logoutBtn = document.getElementById("googleLogoutBtn");
       const emailChip = document.getElementById("userEmailChip");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      if (clearAllBtn) {
+        clearAllBtn.disabled = !user;
+      }
       if (!loginBtn || !logoutBtn || !emailChip) return;
 
       if (user) {
@@ -1591,6 +1865,238 @@
       }
     }
 
+    function formatDateTimeShort(ts) {
+      const d = new Date(Number(ts) || Date.now());
+      if (Number.isNaN(d.getTime())) return "-";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function syncTrendLoanOptions() {
+      const sel = document.getElementById("trendLoanSelect");
+      if (!sel) return;
+
+      const loanMap = new Map();
+      state.loans.forEach((l) => loanMap.set(l.id, l.name));
+      state.history.forEach((h) => {
+        if (h.loanId && !loanMap.has(h.loanId)) {
+          loanMap.set(h.loanId, h.loanName || h.loanId);
+        }
+      });
+
+      const entries = Array.from(loanMap.entries());
+      sel.innerHTML = `<option value="">분석할 대출 항목 선택</option>`;
+      entries.forEach(([id, name]) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+
+      if (state.selectedTrendLoanId && loanMap.has(state.selectedTrendLoanId)) {
+        sel.value = state.selectedTrendLoanId;
+      } else if (entries.length > 0) {
+        state.selectedTrendLoanId = entries[0][0];
+        sel.value = state.selectedTrendLoanId;
+      } else {
+        state.selectedTrendLoanId = "";
+        sel.value = "";
+      }
+    }
+
+    function renderTrendChart(points, metric) {
+      const canvas = document.getElementById("trendChartCanvas");
+      if (!canvas) return;
+      const { ctx, width, height } = setupCanvas(canvas);
+
+      if (!state.uid || !points || points.length === 0) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          state.uid
+            ? "선택한 대출 항목의 변화 이력이 없습니다. (수정/상환 또는 스냅샷 기록 시 표시됩니다)"
+            : "Google 로그인 후 대출 항목별 변화 추이를 확인할 수 있습니다.",
+          width / 2,
+          height / 2
+        );
+        return;
+      }
+
+      const values = points.map((p) => (metric === "rate" ? Number(p.rate) || 0 : Number(p.balance) || 0));
+      const padLeft = 72;
+      const padRight = 24;
+      const padTop = 20;
+      const padBottom = 34;
+      const plotW = Math.max(80, width - padLeft - padRight);
+      const plotH = Math.max(60, height - padTop - padBottom);
+
+      let minV = Math.min(...values);
+      let maxV = Math.max(...values);
+      if (minV === maxV) {
+        const delta = metric === "rate" ? 0.5 : Math.max(1000000, Math.abs(minV) * 0.1);
+        minV = Math.max(0, minV - delta);
+        maxV = maxV + delta;
+      }
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      const gridRows = 4;
+      for (let i = 0; i <= gridRows; i++) {
+        const y = padTop + (plotH * i) / gridRows;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+
+        const tickVal = maxV - ((maxV - minV) * i) / gridRows;
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const label = metric === "rate" ? `${tickVal.toFixed(2)}%` : formatManwon(tickVal);
+        ctx.fillText(label, padLeft - 8, y);
+      }
+
+      const coords = points.map((p, idx) => {
+        const x =
+          points.length === 1
+            ? padLeft + plotW / 2
+            : padLeft + (plotW * idx) / (points.length - 1);
+        const ratio = (values[idx] - minV) / (maxV - minV);
+        const y = padTop + plotH - ratio * plotH;
+        return { x, y, point: p, val: values[idx] };
+      });
+
+      const strokeColor = metric === "rate" ? "#d97706" : "#2563eb";
+      ctx.beginPath();
+      coords.forEach((c, idx) => {
+        if (idx === 0) ctx.moveTo(c.x, c.y);
+        else ctx.lineTo(c.x, c.y);
+      });
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      coords.forEach((c, idx) => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = strokeColor;
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const shortDate = formatDateTimeShort(c.point.recordedAt).slice(5, 16);
+        if (points.length <= 7 || idx === 0 || idx === points.length - 1 || idx % 2 === 0) {
+          ctx.fillText(shortDate, c.x, padTop + plotH + 8);
+        }
+      });
+    }
+
+    function renderTrendAnalysis() {
+      syncTrendLoanOptions();
+
+      const initEl = document.getElementById("trendInitialVal");
+      const latestEl = document.getElementById("trendLatestVal");
+      const deltaEl = document.getElementById("trendDeltaVal");
+      const countEl = document.getElementById("trendCountVal");
+      const logBody = document.getElementById("trendLogBody");
+
+      if (!state.uid || !state.selectedTrendLoanId) {
+        if (initEl) initEl.textContent = "-";
+        if (latestEl) latestEl.textContent = "-";
+        if (deltaEl) {
+          deltaEl.textContent = "-";
+          deltaEl.className = "trend-kpi-val";
+        }
+        if (countEl) countEl.textContent = "0건";
+        if (logBody) {
+          logBody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">
+                ${state.uid ? "표시할 변화 이력이 없습니다." : "Google 로그인 후 대출 항목별 변화 추이가 표시됩니다."}
+              </td>
+            </tr>`;
+        }
+        renderTrendChart([], state.trendMetric);
+        return;
+      }
+
+      let points = state.history
+        .filter((h) => h.loanId === state.selectedTrendLoanId)
+        .sort((a, b) => (a.recordedAt || 0) - (b.recordedAt || 0));
+
+      const currentLoan = state.loans.find((l) => l.id === state.selectedTrendLoanId);
+      if (points.length === 0 && currentLoan) {
+        points = [
+          {
+            id: "virtual-" + currentLoan.id,
+            loanId: currentLoan.id,
+            loanName: currentLoan.name,
+            balance: Number(currentLoan.balance) || 0,
+            principal: Number(currentLoan.principal) || 0,
+            rate: Number(currentLoan.rate) || 0,
+            eventLabel: "현재 기준",
+            recordedAt: Date.now()
+          }
+        ];
+      }
+
+      const metric = state.trendMetric;
+      const vals = points.map((p) => (metric === "rate" ? Number(p.rate) || 0 : Number(p.balance) || 0));
+      const firstVal = vals[0];
+      const lastVal = vals[vals.length - 1];
+      const diff = lastVal - firstVal;
+
+      const fmtVal = (v) => (metric === "rate" ? `${Number(v).toFixed(2)}%` : formatKRW(v));
+      const fmtDiff = (d) => {
+        if (metric === "rate") {
+          const sign = d > 0 ? "+" : "";
+          return `${sign}${Number(d).toFixed(2)}%p`;
+        }
+        const sign = d > 0 ? "+" : "";
+        return `${sign}${formatKRW(d)}`;
+      };
+
+      if (initEl) initEl.textContent = fmtVal(firstVal);
+      if (latestEl) latestEl.textContent = fmtVal(lastVal);
+      if (deltaEl) {
+        deltaEl.textContent = fmtDiff(diff);
+        deltaEl.className = "trend-kpi-val " + (diff > 0 ? "delta-pos" : diff < 0 ? "delta-neg" : "delta-zero");
+      }
+      if (countEl) countEl.textContent = `${points.length}건`;
+
+      renderTrendChart(points, metric);
+
+      if (logBody) {
+        const reversed = [...points].reverse();
+        logBody.innerHTML = reversed
+          .map((pt, rIdx) => {
+            const origIdx = points.length - 1 - rIdx;
+            const prev = origIdx > 0 ? points[origIdx - 1] : null;
+            const curM = metric === "rate" ? Number(pt.rate) || 0 : Number(pt.balance) || 0;
+            const prevM = prev ? (metric === "rate" ? Number(prev.rate) || 0 : Number(prev.balance) || 0) : curM;
+            const stepDiff = prev ? curM - prevM : 0;
+            const diffCls = stepDiff > 0 ? "delta-pos" : stepDiff < 0 ? "delta-neg" : "delta-zero";
+            return `
+              <tr>
+                <td>${escapeHtml(formatDateTimeShort(pt.recordedAt))}</td>
+                <td><span class="badge">${escapeHtml(pt.eventLabel || "기록")}</span></td>
+                <td class="num">${formatKRW(pt.balance)}</td>
+                <td class="num">${(Number(pt.rate) || 0).toFixed(2)}%</td>
+                <td class="num ${diffCls}">${prev ? fmtDiff(stepDiff) : "기준"}</td>
+              </tr>`;
+          })
+          .join("");
+      }
+    }
+
     function renderAll() {
       updateInstitutionFilterOptions();
       renderSummary();
@@ -1598,6 +2104,7 @@
       requestAnimationFrame(() => {
         renderDonutChart();
         renderBarChart();
+        renderTrendAnalysis();
       });
     }
 
@@ -1964,14 +2471,32 @@
               }
             );
           } else if (action === "clear-all") {
+            if (!state.uid || !state.cloudReady) {
+              showToast("Google 로그인 후 전체 초기화를 사용할 수 있습니다.");
+              return;
+            }
             openConfirmModal(
               "전체 초기화",
               "모든 대출 내역을 삭제하고 초기화하시겠습니까?",
               async () => {
-                await replaceAllLoansOnServer([]);
+                await replaceAllLoansOnServer([], "초기화");
                 showToast("모든 대출 내역이 초기화되었습니다.");
               }
             );
+          } else if (action === "record-snapshot") {
+            if (!state.uid || !state.cloudReady) {
+              showToast("Google 로그인 후 스냅샷을 기록할 수 있습니다.");
+              return;
+            }
+            const targetLoan =
+              state.loans.find((l) => l.id === state.selectedTrendLoanId) || state.loans[0];
+            if (!targetLoan) {
+              showToast("기록할 대출 항목이 없습니다.");
+              return;
+            }
+            state.selectedTrendLoanId = targetLoan.id;
+            await appendLoanHistory(targetLoan, "수동 스냅샷");
+            showToast(`'${targetLoan.name}' 현재 상태가 추이 이력에 기록되었습니다.`);
           }
           return;
         }
@@ -1988,6 +2513,16 @@
             const curInput = parseNum(inputEl.value, 0);
             inputEl.value = String(Math.min(curBal, curInput + parseNum(preset, 0)));
           }
+          return;
+        }
+
+        const trendMetricBtn = e.target.closest("[data-trend-metric]");
+        if (trendMetricBtn) {
+          state.trendMetric = trendMetricBtn.dataset.trendMetric;
+          document.querySelectorAll("[data-trend-metric]").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.trendMetric === state.trendMetric);
+          });
+          renderTrendAnalysis();
           return;
         }
 
@@ -2082,6 +2617,11 @@
         renderTable();
       });
 
+      document.getElementById("trendLoanSelect").addEventListener("change", (e) => {
+        state.selectedTrendLoanId = e.target.value;
+        renderTrendAnalysis();
+      });
+
       document.getElementById("jsonFileInput").addEventListener("change", async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -2125,14 +2665,17 @@
         });
         const c1 = document.getElementById("donutChartCanvas");
         const c2 = document.getElementById("barChartCanvas");
+        const c3 = document.getElementById("trendChartCanvas");
         if (c1 && c1.parentElement) ro.observe(c1.parentElement);
         if (c2 && c2.parentElement) ro.observe(c2.parentElement);
+        if (c3 && c3.parentElement) ro.observe(c3.parentElement);
       }
 
       window.addEventListener("resize", () => {
         requestAnimationFrame(() => {
           renderDonutChart();
           renderBarChart();
+          renderTrendAnalysis();
         });
       });
     }
