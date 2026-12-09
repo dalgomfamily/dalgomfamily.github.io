@@ -725,6 +725,8 @@
           <select class="input-control" id="typeFilter">
             <option value="ALL">전체 유형</option>
             <option value="주택담보">주택담보</option>
+            <option value="담보대출">담보대출</option>
+            <option value="계약대출">계약대출</option>
             <option value="전세자금">전세자금</option>
             <option value="신용대출">신용대출</option>
             <option value="사업자대출">사업자대출</option>
@@ -798,6 +800,8 @@
             <label for="loanTypeInput">대출 유형</label>
             <select class="input-control" id="loanTypeInput">
               <option value="주택담보">주택담보</option>
+              <option value="담보대출">담보대출</option>
+              <option value="계약대출">계약대출</option>
               <option value="전세자금">전세자금</option>
               <option value="신용대출">신용대출</option>
               <option value="사업자대출">사업자대출</option>
@@ -1193,6 +1197,20 @@
       );
     }
 
+    function resetToLoggedOutState() {
+      if (state.unsubscribeSnapshot) {
+        state.unsubscribeSnapshot();
+        state.unsubscribeSnapshot = null;
+      }
+      state.uid = null;
+      state.cloudReady = false;
+      state._snapshotIds = [];
+      state.loans = [];
+      state.inlineEditing = null;
+      state.repayTargetId = null;
+      renderAll();
+    }
+
     function updateAuthUI(user) {
       const loginBtn = document.getElementById("googleLoginBtn");
       const logoutBtn = document.getElementById("googleLogoutBtn");
@@ -1233,16 +1251,10 @@
     async function handleGoogleLogout() {
       if (!state.auth) return;
       try {
-        if (state.unsubscribeSnapshot) {
-          state.unsubscribeSnapshot();
-          state.unsubscribeSnapshot = null;
-        }
         await signOut(state.auth);
-        state.uid = null;
-        state.cloudReady = false;
-        state._snapshotIds = [];
+        resetToLoggedOutState();
         updateAuthUI(null);
-        setSyncBadge("syncing", "로그아웃됨 (로컬 모드)");
+        setSyncBadge("syncing", "Google 로그인 필요");
         showToast("로그아웃되었습니다.");
       } catch (err) {
         console.error("Sign-out error:", err);
@@ -1265,13 +1277,8 @@
             setSyncBadge("ok", "서버 연결됨 ✓");
             subscribeLoans();
           } else {
-            if (state.unsubscribeSnapshot) {
-              state.unsubscribeSnapshot();
-              state.unsubscribeSnapshot = null;
-            }
-            state.uid = null;
-            state.cloudReady = false;
-            setSyncBadge("syncing", "로그인 필요 (로컬 저장 중)");
+            resetToLoggedOutState();
+            setSyncBadge("syncing", "Google 로그인 필요");
           }
         });
       } catch (e) {
@@ -1706,6 +1713,10 @@
       }
 
       closeLoanModal();
+      if (!state.uid || !state.cloudReady) {
+        showToast("Google 로그인 후 저장할 수 있습니다.");
+        return;
+      }
       renderAll();
       await persistLoan(loanObj);
     }
@@ -1748,6 +1759,10 @@
       balEl.value = "";
       rateEl.value = "";
 
+      if (!state.uid || !state.cloudReady) {
+        showToast("Google 로그인 후 대출을 추가할 수 있습니다.");
+        return;
+      }
       renderAll();
       showToast(`'${name}' 대출이 추가되었습니다.`);
       await persistLoan(newLoan);
@@ -2123,7 +2138,7 @@
     }
 
     bindEvents();
-    loadLocalFallback();
+    state.loans = [];
     renderAll();
     initFirebase();
   </script>
