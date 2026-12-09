@@ -1292,7 +1292,7 @@
       if (notice && noticeText) {
         const restricted = Boolean(state.uid && ALLOWED_EDITOR_EMAILS.length > 0 && !editable);
         if (restricted) {
-          noticeText.textContent = `현재 계정(${state.userEmail})은 조회 전용입니다. 지정된 관리자 계정만 수정·삭제할 수 있습니다.`;
+          noticeText.textContent = `현재 계정(${state.userEmail})은 내용 조회만 가능하며 편집은 허용된 계정만 할 수 있습니다.`;
           notice.classList.add("visible");
         } else {
           notice.classList.remove("visible");
@@ -1371,14 +1371,16 @@
       } catch (e) {}
     }
 
+    const SHARED_DASHBOARD_DOC_ID = "main";
+
     function getUserLoansCollection() {
       if (!state.db || !state.uid) return null;
-      return collection(state.db, "users", state.uid, "loans");
+      return collection(state.db, "sharedDashboard", SHARED_DASHBOARD_DOC_ID, "loans");
     }
 
     function getUserHistoryCollection() {
       if (!state.db || !state.uid) return null;
-      return collection(state.db, "users", state.uid, "loanHistory");
+      return collection(state.db, "sharedDashboard", SHARED_DASHBOARD_DOC_ID, "loanHistory");
     }
 
     async function appendLoanHistory(loan, eventLabel = "변경") {
@@ -1556,7 +1558,7 @@
           });
           state._snapshotIds = ids;
 
-          if (docs.length === 0 && !migratedOnce) {
+          if (docs.length === 0 && !migratedOnce && canEditData()) {
             migratedOnce = true;
             try {
               const localRaw = localStorage.getItem(STORAGE_KEY);
