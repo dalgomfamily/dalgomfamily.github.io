@@ -726,6 +726,7 @@
         <nav class="page-nav" aria-label="대시보드 메뉴">
           <a href="index.html">대출 현황</a>
           <a href="insurance.html" class="active">보험료 납부 현황</a>
+          <a href="subscription.html">통신/구독료 현황</a>
         </nav>
         <h1>보험료 납부 현황 대시보드</h1>
         <div class="header-subtitle">
@@ -1100,6 +1101,7 @@
     const STORAGE_KEY = "insurance_dashboard_items_v1";
     const BAR_MODE_KEY = "insurance_dashboard_bar_mode_v1";
     const CHART_COLORS = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#4f46e5", "#65a30d"];
+    const ALLOWED_VIEWER_EMAILS = [].map((e) => e.trim().toLowerCase());
     const ALLOWED_EDITOR_EMAILS = [].map((e) => e.trim().toLowerCase());
 
     const SAMPLE_INSURANCES = [
@@ -1181,6 +1183,13 @@
       const savedMode = localStorage.getItem(BAR_MODE_KEY);
       if (savedMode) state.barMode = savedMode;
     } catch (e) {}
+
+    function canViewData() {
+      if (!state.uid || !state.cloudReady) return false;
+      if (!ALLOWED_VIEWER_EMAILS || ALLOWED_VIEWER_EMAILS.length === 0) return true;
+      const currentEmail = (state.userEmail || "").trim().toLowerCase();
+      return Boolean(currentEmail && ALLOWED_VIEWER_EMAILS.includes(currentEmail));
+    }
 
     function canEditData() {
       if (!state.uid || !state.cloudReady) return false;
@@ -1429,6 +1438,13 @@
     }
 
     function subscribeItems() {
+      if (!canViewData()) {
+        setDataLoading(false);
+        setSyncBadge("error", "조회 권한 없음");
+        showToast("지정된 Google 계정만 조회할 수 있습니다.");
+        renderAll();
+        return;
+      }
       const col = getItemsCollection();
       if (!col) return;
       if (state.unsubscribeSnapshot) state.unsubscribeSnapshot();
@@ -1579,11 +1595,21 @@
             updateAuthUI(user);
             if (user) {
               state.uid = user.uid;
+              state.userEmail = user.email || "";
               state.cloudReady = true;
-              setDataLoading(true, "데이터를 불러오는 중입니다...");
               updateEditorPermissionsUI();
-              setSyncBadge("syncing", "데이터 로딩 중...");
-              subscribeItems();
+              if (!canViewData()) {
+                setDataLoading(false);
+                state.items = [];
+                state.history = [];
+                setSyncBadge("error", "조회 권한 없음");
+                showToast("지정된 Google 계정만 조회할 수 있습니다.");
+                renderAll();
+              } else {
+                setDataLoading(true, "데이터를 불러오는 중입니다...");
+                setSyncBadge("syncing", "데이터 로딩 중...");
+                subscribeItems();
+              }
             } else {
               resetToLoggedOutState();
               setSyncBadge("syncing", "Google 로그인 필요");
