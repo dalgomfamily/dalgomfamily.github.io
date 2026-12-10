@@ -741,6 +741,7 @@
       </div>
       <div class="header-actions" id="headerActions">
         <button type="button" class="btn-primary" data-action="open-add-modal">+ 보험 추가</button>
+        <button type="button" id="bulkPayBtn" data-action="bulk-pay-active">일괄 납입 (1회분)</button>
         <button type="button" data-action="export-csv">CSV 내보내기</button>
         <button type="button" data-action="export-json">JSON 백업</button>
         <button type="button" data-action="trigger-import">JSON 복원</button>
@@ -925,6 +926,20 @@
 
       <div class="table-wrap">
         <table>
+          <colgroup>
+            <col style="width: 13%;" />
+            <col style="width: 8%;" />
+            <col style="width: 8%;" />
+            <col style="width: 6%;" />
+            <col style="width: 6%;" />
+            <col style="width: 8%;" />
+            <col style="width: 7%;" />
+            <col style="width: 11%; min-width: 150px;" />
+            <col style="width: 5%;" />
+            <col style="width: 8%;" />
+            <col style="width: 11%;" />
+            <col style="width: 9%;" />
+          </colgroup>
           <thead>
             <tr>
               <th>보험명</th>
@@ -1217,6 +1232,7 @@
 
       const writeActions = [
         '[data-action="open-add-modal"]',
+        '[data-action="bulk-pay-active"]',
         '[data-action="quick-add"]',
         '[data-action="trigger-import"]',
         '[data-action="load-sample"]',
@@ -1229,7 +1245,13 @@
       ];
       writeActions.forEach((sel) => {
         document.querySelectorAll(sel).forEach((btn) => {
-          btn.disabled = !editable;
+          if (sel === '[data-action="open-pay"]') {
+            const targetItem = state.items.find((i) => i.id === btn.dataset.id);
+            const isPaidUp = (targetItem?.status || "납입중") === "완납";
+            btn.disabled = !editable || isPaidUp;
+          } else {
+            btn.disabled = !editable;
+          }
         });
       });
 
@@ -1903,7 +1925,7 @@
               <td style="max-width:180px; color:var(--text-muted); font-size:0.82rem;">${escapeHtml(item.memo || "-")}</td>
               <td class="num">
                 <div class="row-actions">
-                  <button type="button" class="btn-sm" data-action="open-pay" data-id="${escapeHtml(item.id)}">납입</button>
+                  <button type="button" class="btn-sm" data-action="open-pay" data-id="${escapeHtml(item.id)}"${statusVal === "완납" ? " disabled" : ""}>납입</button>
                   <button type="button" class="btn-sm" data-action="open-edit-modal" data-id="${escapeHtml(item.id)}">수정</button>
                   <button type="button" class="btn-sm btn-danger-soft" data-action="delete-item" data-id="${escapeHtml(item.id)}">삭제</button>
                 </div>
@@ -2317,6 +2339,61 @@
       backdrop.setAttribute("aria-hidden", "true");
     }
 
+    async function bulkPayActiveItems() {
+      if (!canEditData()) {
+        showToast("이 Google 계정은 편집 권한이 없습니다.");
+        return;
+      }
+      const activeItems = state.items.filter((i) => (i.status || "납입중") === "납입중");
+      if (activeItems.length === 0) {
+        showToast("납입중 상태인 보험 항목이 없습니다.");
+        return;
+      }
+      const totalAdd = activeItems.reduce((sum, i) => sum + (Number(i.monthlyPremium) || 0), 0);
+      openConfirmModal(
+        "일괄 납입 (1회분)",
+        `납입중 상태인 ${activeItems.length}건에 대해 각 1회분(총 ${formatKRW(totalAdd)}) 납입을 일괄 반영하시겠습니까?`,
+        async () => {
+          const updatedList = [];
+          state.items = state.items.map((item) => {
+            if ((item.status || "납입중") !== "납입중") return item;
+            const prem = Math.max(0, Number(item.monthlyPremium) || 0);
+            const nextPaidMonths = (Number(item.paidMonths) || 0) + 1;
+            const nextTotalPaid = (Number(item.totalPaid) || 0) + prem;
+            const nextStatus = item.totalMonths && nextPaidMonths >= Number(item.totalMonths) ? "완납" : "납입중";
+            const updated = { ...item, paidMonths: nextPaidMonths, totalPaid: nextTotalPaid, status: nextStatus };
+            updatedList.push(updated);
+            return updated;
+          });
+
+          saveLocalCache();
+          renderAll();
+
+          const col = getItemsCollection();
+          if (col && state.cloudReady) {
+            try {
+              setSyncBadge("syncing", "일괄 납입 반영 중...");
+              const batch = writeBatch(state.db);
+              updatedList.forEach((u) => {
+                batch.set(doc(col, u.id), { ...u, updatedAt: Date.now() });
+              });
+              await batch.commit();
+              for (const u of updatedList) {
+                await appendItemHistory(u, "일괄 납입(1회)");
+              }
+              setSyncBadge("ok", "서버 저장됨 ✓");
+            } catch (err) {
+              console.error(err);
+              setSyncBadge("error", "일괄 납입 오류");
+              showToast("서버 반영 중 오류가 발생했습니다.");
+              return;
+            }
+          }
+          showToast(`납입중 ${updatedList.length}건의 1회분 납입이 일괄 반영되었습니다.`);
+        }
+      );
+    }
+
     async function confirmPay() {
       const id = state.payTargetId;
       if (!id) return;
@@ -2443,6 +2520,7 @@
           else if (action === "quick-add") await handleQuickAdd();
           else if (action === "open-edit-modal") openItemModal(id);
           else if (action === "open-pay") openPayModal(id);
+          else if (action === "bulk-pay-active") await bulkPayActiveItems();
           else if (action === "close-pay-modal") closePayModal();
           else if (action === "confirm-pay") await confirmPay();
           else if (action === "delete-item") {
