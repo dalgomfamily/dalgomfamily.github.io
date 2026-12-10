@@ -730,7 +730,7 @@
         </nav>
         <h1>통신/구독료 납부 현황 대시보드</h1>
         <div class="header-subtitle">
-          <span>월 통신/구독료·누적 납입액·결제 주기 및 갱신/만기일을 한눈에 관리하고 실시간으로 수정할 수 있습니다.</span>
+          <span>월 통신/구독료·누적 결제액·결제 회차 및 갱신일을 한눈에 관리하고 실시간으로 수정할 수 있습니다.</span>
           <div class="auth-controls">
             <span id="syncBadge" class="sync-badge syncing">로그인 확인 중...</span>
             <span id="userEmailChip" class="user-chip" style="display:none;"></span>
@@ -767,11 +767,11 @@
       </div>
       <div class="card">
         <div class="stat-label">
-          <span>누적 납입 보험료</span>
-          <span id="paidRatioText" style="color: var(--success); font-weight: 700;">납입률 0%</span>
+          <span>누적 결제 금액</span>
+          <span id="paidRatioText" style="color: var(--success); font-weight: 700;">진행률 0%</span>
         </div>
         <div class="stat-value" id="totalPaidMain">0원</div>
-        <div class="stat-sub" id="totalPaidSub">잔여 예상 납입액: 0원</div>
+        <div class="stat-sub" id="totalPaidSub">잔여 예상 결제액: 0원</div>
         <div class="progress-bar">
           <div class="progress-fill" id="paidProgressBar" style="width: 0%;"></div>
         </div>
@@ -782,7 +782,7 @@
         <div class="stat-sub" id="annualPremiumSub">0만원 / 이용중 항목 기준</div>
       </div>
       <div class="card">
-        <div class="stat-label">총 예정 납입액</div>
+        <div class="stat-label">총 예정 결제액</div>
         <div class="stat-value" id="totalPlannedMain">0원</div>
         <div class="stat-sub" id="totalPlannedSub">0만원 (전체 0건)</div>
       </div>
@@ -818,15 +818,15 @@
     <section class="card trend-section" id="trendSection">
       <div class="chart-card-header">
         <div>
-          <h2 class="chart-card-title">통신/구독 항목별 납입 추이 분석</h2>
-          <div style="font-size:0.78rem; color:var(--text-muted);">항목별 월 요금·누적 납입액 변동 이력과 구간 증감을 추이로 분석합니다.</div>
+          <h2 class="chart-card-title">통신/구독 항목별 결제 추이 분석</h2>
+          <div style="font-size:0.78rem; color:var(--text-muted);">항목별 월 요금·누적 결제액 변동 이력과 구간 증감을 추이로 분석합니다.</div>
         </div>
         <div class="trend-controls">
           <select class="input-control" id="trendItemSelect">
             <option value="">분석할 통신/구독 항목 선택</option>
           </select>
           <div class="seg-group" id="trendMetricGroup">
-            <button type="button" class="seg-btn active" data-trend-metric="totalPaid">누적 납입액 추이</button>
+            <button type="button" class="seg-btn active" data-trend-metric="totalPaid">누적 결제액 추이</button>
             <button type="button" class="seg-btn" data-trend-metric="monthlyPremium">월 요금 추이</button>
           </div>
           <button type="button" class="btn-sm" id="recordSnapshotBtn" data-action="record-snapshot">현재 스냅샷 기록</button>
@@ -862,7 +862,7 @@
             <tr>
               <th>기록 일시</th>
               <th>구분</th>
-              <th class="num">누적 납입액</th>
+              <th class="num">누적 결제액</th>
               <th class="num">월 요금</th>
               <th class="num">이전 대비 변화</th>
             </tr>
@@ -870,7 +870,7 @@
           <tbody id="trendLogBody">
             <tr>
               <td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">
-                로그인 후 통신/구독 항목을 선택하면 납입 추이가 표시됩니다.
+                로그인 후 통신/구독 항목을 선택하면 결제 추이가 표시됩니다.
               </td>
             </tr>
           </tbody>
@@ -904,8 +904,8 @@
           </select>
           <select class="input-control" id="statusFilter">
             <option value="ALL">전체 상태</option>
-            <option value="납입중">이용중</option>
-            <option value="완납">해지/만료</option>
+            <option value="이용중">이용중</option>
+            <option value="해지/만료">해지/만료</option>
             <option value="일시중지">일시중지</option>
           </select>
         </div>
@@ -915,9 +915,9 @@
           <select class="input-control" id="sortSelect">
             <option value="premium-desc">월 요금 높은순</option>
             <option value="premium-asc">월 요금 낮은순</option>
-            <option value="paid-desc">누적 납입액 높은순</option>
-            <option value="maturity-asc">만기일 빠른순</option>
-            <option value="payday-asc">이체일 빠른순</option>
+            <option value="paid-desc">누적 결제액 높은순</option>
+            <option value="maturity-asc">갱신/종료일 빠른순</option>
+            <option value="payday-asc">결제일 빠른순</option>
           </select>
         </div>
       </div>
@@ -926,16 +926,16 @@
         <table>
           <thead>
             <tr>
-              <th>보험명</th>
-              <th>보험사</th>
-              <th>보장유형</th>
-              <th>피보험자</th>
+              <th>서비스/상품명</th>
+              <th>제공사</th>
+              <th>구분</th>
+              <th>사용자</th>
               <th>상태</th>
               <th class="num">월 요금</th>
-              <th class="num">납입회차</th>
-              <th class="num">누적 납입액</th>
-              <th>이체일</th>
-              <th>갱신/만기일</th>
+              <th class="num">결제회차</th>
+              <th class="num">누적 결제액</th>
+              <th>결제일</th>
+              <th>갱신/종료일</th>
               <th>메모</th>
               <th class="num">관리</th>
             </tr>
@@ -944,7 +944,7 @@
         </table>
       </div>
       <div style="margin-top:10px; font-size:0.78rem; color:var(--text-muted);">
-        팁: 표에서 <strong>항목명, 제공사, 월 요금, 누적 납입액, 갱신/만기일</strong>을 직접 클릭하면 즉시 수정할 수 있습니다.
+        팁: 표에서 <strong>서비스/상품명, 제공사, 월 요금, 누적 결제액, 갱신/종료일</strong>을 직접 클릭하면 즉시 수정할 수 있습니다.
       </div>
     </section>
   </div>
@@ -984,10 +984,10 @@
             <input type="text" class="input-control" id="itemInsuredInput" placeholder="예: 본인 / 가족공유 / 자녀" />
           </div>
           <div class="form-field">
-            <label for="itemStatusInput">납입 상태</label>
+            <label for="itemStatusInput">이용 상태</label>
             <select class="input-control" id="itemStatusInput">
-              <option value="납입중">납입중</option>
-              <option value="완납">완납</option>
+              <option value="이용중">이용중</option>
+              <option value="해지/만료">해지/만료</option>
               <option value="일시중지">일시중지</option>
             </select>
           </div>
@@ -996,28 +996,28 @@
             <input type="text" class="input-control" id="itemPremiumInput" placeholder="예: 85000" />
           </div>
           <div class="form-field">
-            <label for="itemPaidMonthsInput">현재 납입 회차 (개월)</label>
+            <label for="itemPaidMonthsInput">현재 결제 회차 (개월)</label>
             <input type="number" class="input-control" id="itemPaidMonthsInput" min="0" placeholder="예: 36" />
           </div>
           <div class="form-field">
-            <label for="itemTotalMonthsInput">총 납입 기간 (개월)</label>
-            <input type="number" class="input-control" id="itemTotalMonthsInput" min="1" placeholder="예: 240 (20년납)" />
+            <label for="itemTotalMonthsInput">약정/이용 기간 (개월)</label>
+            <input type="number" class="input-control" id="itemTotalMonthsInput" min="1" placeholder="예: 12 (1년 약정)" />
           </div>
           <div class="form-field">
-            <label for="itemTotalPaidInput">누적 납입액 (원, 비워두면 자동계산)</label>
+            <label for="itemTotalPaidInput">누적 결제액 (원, 비워두면 자동계산)</label>
             <input type="text" class="input-control" id="itemTotalPaidInput" placeholder="예: 3060000" />
           </div>
           <div class="form-field">
-            <label for="itemPayDayInput">매월 이체일 (1~31일)</label>
+            <label for="itemPayDayInput">매월 결제일 (1~31일)</label>
             <input type="number" class="input-control" id="itemPayDayInput" min="1" max="31" placeholder="예: 25" />
           </div>
           <div class="form-field">
-            <label for="itemMaturityInput">갱신/만기일</label>
+            <label for="itemMaturityInput">갱신/종료일</label>
             <input type="date" class="input-control" id="itemMaturityInput" />
           </div>
           <div class="form-field">
             <label for="itemMemoInput">메모</label>
-            <input type="text" class="input-control" id="itemMemoInput" placeholder="갱신형/비갱신형, 특약, 자동이체 계좌 등" />
+            <input type="text" class="input-control" id="itemMemoInput" placeholder="약정 할인, 가족 공유, 자동결제 카드 등" />
           </div>
         </div>
       </div>
@@ -1032,25 +1032,25 @@
   <div class="modal-backdrop" id="payModalBackdrop" aria-hidden="true">
     <div class="modal" style="max-width: 420px;" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h2>요금 납입 기록</h2>
+        <h2>요금 결제 기록</h2>
         <button type="button" class="btn-sm" data-action="close-pay-modal">✕</button>
       </div>
       <div class="modal-body">
         <p id="payItemInfo" style="margin:0 0 12px; font-weight:600;"></p>
         <div class="repay-presets">
-          <button type="button" class="btn-sm" data-pay-months="1">+1회차 납입</button>
-          <button type="button" class="btn-sm" data-pay-months="3">+3회차 납입</button>
-          <button type="button" class="btn-sm" data-pay-months="6">+6회차 납입</button>
+          <button type="button" class="btn-sm" data-pay-months="1">+1회차 결제</button>
+          <button type="button" class="btn-sm" data-pay-months="3">+3회차 결제</button>
+          <button type="button" class="btn-sm" data-pay-months="6">+6회차 결제</button>
           <button type="button" class="btn-sm" data-pay-months="12">+12회차 (1년)</button>
         </div>
         <div class="form-field">
-          <label for="payAmountInput">추가 납입 금액 (원)</label>
+          <label for="payAmountInput">추가 결제 금액 (원)</label>
           <input type="text" class="input-control" id="payAmountInput" placeholder="0" />
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" data-action="close-pay-modal">취소</button>
-        <button type="button" class="btn-primary" data-action="confirm-pay">납입 반영</button>
+        <button type="button" class="btn-primary" data-action="confirm-pay">결제 반영</button>
       </div>
     </div>
   </div>
@@ -1109,7 +1109,7 @@
         company: "SKT",
         type: "모바일통신",
         insured: "본인",
-        status: "납입중",
+        status: "이용중",
         monthlyPremium: 69000,
         paidMonths: 24,
         totalMonths: 24,
@@ -1124,7 +1124,7 @@
         company: "KT",
         type: "인터넷/TV",
         insured: "가족공유",
-        status: "납입중",
+        status: "이용중",
         monthlyPremium: 44000,
         paidMonths: 18,
         totalMonths: 36,
@@ -1139,7 +1139,7 @@
         company: "Google",
         type: "OTT/영상",
         insured: "본인",
-        status: "납입중",
+        status: "이용중",
         monthlyPremium: 14900,
         paidMonths: 14,
         totalMonths: 12,
@@ -1314,7 +1314,7 @@
       const entry = {
         id: "ihist-" + now + "-" + Math.random().toString(36).slice(2, 7),
         itemId: item.id,
-        itemName: item.name || "보험 항목",
+        itemName: item.name || "통신/구독 항목",
         totalPaid: Number(item.totalPaid) || 0,
         monthlyPremium: Number(item.monthlyPremium) || 0,
         paidMonths: Number(item.paidMonths) || 0,
@@ -1633,7 +1633,8 @@
       const list = state.items.filter((item) => {
         if (state.typeFilter !== "ALL" && item.type !== state.typeFilter) return false;
         if (state.companyFilter !== "ALL" && item.company !== state.companyFilter) return false;
-        if (state.statusFilter !== "ALL" && (item.status || "납입중") !== state.statusFilter) return false;
+        const normStatus = (s) => (s === "납입중" ? "이용중" : s === "완납" ? "해지/만료" : (s || "이용중"));
+        if (state.statusFilter !== "ALL" && normStatus(item.status) !== state.statusFilter) return false;
         if (q) {
           const hay = `${item.name || ""} ${item.company || ""} ${item.type || ""} ${item.insured || ""} ${item.memo || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -1656,7 +1657,7 @@
     }
 
     function renderSummary() {
-      const activeItems = state.items.filter((i) => (i.status || "납입중") === "납입중");
+      const activeItems = state.items.filter((i) => ["이용중", "납입중"].includes(i.status || "이용중"));
       const monthlyActive = activeItems.reduce((sum, i) => sum + (Number(i.monthlyPremium) || 0), 0);
       const totalPaid = state.items.reduce((sum, i) => sum + (Number(i.totalPaid) || 0), 0);
       const totalPlanned = state.items.reduce((sum, i) => {
@@ -1669,13 +1670,13 @@
       const ratio = totalPlanned > 0 ? Math.min(100, Math.max(0, (totalPaid / totalPlanned) * 100)) : 0;
 
       document.getElementById("monthlyPremiumMain").textContent = formatKRW(monthlyActive);
-      document.getElementById("monthlyPremiumSub").textContent = `${formatManwon(monthlyActive)} (납입중 ${activeItems.length}건)`;
+      document.getElementById("monthlyPremiumSub").textContent = `${formatManwon(monthlyActive)} (이용중 ${activeItems.length}건)`;
       document.getElementById("totalPaidMain").textContent = formatKRW(totalPaid);
-      document.getElementById("totalPaidSub").textContent = `잔여 예상 납입액: ${formatManwon(remaining)}`;
-      document.getElementById("paidRatioText").textContent = `납입률 ${ratio.toFixed(1)}%`;
+      document.getElementById("totalPaidSub").textContent = `잔여 예상 결제액: ${formatManwon(remaining)}`;
+      document.getElementById("paidRatioText").textContent = `진행률 ${ratio.toFixed(1)}%`;
       document.getElementById("paidProgressBar").style.width = `${ratio}%`;
       document.getElementById("annualPremiumMain").textContent = formatKRW(monthlyActive * 12);
-      document.getElementById("annualPremiumSub").textContent = `${formatManwon(monthlyActive * 12)} / 납입중 계약 기준`;
+      document.getElementById("annualPremiumSub").textContent = `${formatManwon(monthlyActive * 12)} / 이용중 항목 기준`;
       document.getElementById("totalPlannedMain").textContent = formatKRW(totalPlanned);
       document.getElementById("totalPlannedSub").textContent = `${formatManwon(totalPlanned)} (전체 ${state.items.length}건)`;
     }
@@ -1701,7 +1702,7 @@
       if (!canvas || !legendEl) return;
 
       const { ctx, width, height } = setupCanvas(canvas);
-      const activeItems = state.items.filter((i) => (i.status || "납입중") === "납입중" && (Number(i.monthlyPremium) || 0) > 0);
+      const activeItems = state.items.filter((i) => ["이용중", "납입중"].includes(i.status || "이용중") && (Number(i.monthlyPremium) || 0) > 0);
       const total = activeItems.reduce((s, i) => s + (Number(i.monthlyPremium) || 0), 0);
       legendEl.innerHTML = "";
 
@@ -1710,7 +1711,7 @@
         ctx.font = "13px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("표시할 납입중 보험료가 없습니다.", width / 2, height / 2);
+        ctx.fillText("표시할 이용중 월 요금이 없습니다.", width / 2, height / 2);
         return;
       }
 
@@ -1744,7 +1745,7 @@
       ctx.font = "600 11px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("월 보험료", cx, cy - 10);
+      ctx.fillText("월 요금", cx, cy - 10);
 
       ctx.fillStyle = "#0f172a";
       ctx.font = "800 13px sans-serif";
@@ -1758,7 +1759,7 @@
 
       const grouped = new Map();
       state.items
-        .filter((i) => (i.status || "납입중") === "납입중")
+        .filter((i) => ["이용중", "납입중"].includes(i.status || "이용중"))
         .forEach((i) => {
           let key = i.company || "미지정";
           if (state.barMode === "type") key = i.type || "기타";
@@ -1772,7 +1773,7 @@
         ctx.font = "13px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("비교할 월 보험료 데이터가 없습니다.", width / 2, height / 2);
+        ctx.fillText("비교할 월 요금 데이터가 없습니다.", width / 2, height / 2);
         return;
       }
 
@@ -1848,8 +1849,8 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="12" class="empty-state">
-              등록된 보험이 없거나 검색 조건에 맞는 내역이 없습니다.<br/>
-              상단의 <strong>+ 항목 추가</strong> 또는 <strong>빠른 추가</strong>를 이용해 보험 내역을 등록해 보세요.
+              등록된 통신/구독 항목이 없거나 검색 조건에 맞는 내역이 없습니다.<br/>
+              상단의 <strong>+ 항목 추가</strong> 또는 <strong>빠른 추가</strong>를 이용해 내역을 등록해 보세요.
             </td>
           </tr>`;
         return;
@@ -1880,8 +1881,9 @@
             ? `<input type="date" class="inline-input" style="width:136px;" data-inline-id="${escapeHtml(item.id)}" data-inline-field="maturityDate" value="${escapeHtml(item.maturityDate || "")}" />`
             : `<span class="editable-cell" data-edit-id="${escapeHtml(item.id)}" data-edit-field="maturityDate">${escapeHtml(item.maturityDate || "-")}</span>`;
 
-          const statusVal = item.status || "납입중";
-          const statusCls = statusVal === "완납" ? "status-paidup" : statusVal === "일시중지" ? "status-paused" : "status-active";
+          const rawStatus = item.status || "이용중";
+          const statusVal = rawStatus === "납입중" ? "이용중" : rawStatus === "완납" ? "해지/만료" : rawStatus;
+          const statusCls = statusVal === "해지/만료" ? "status-paidup" : statusVal === "일시중지" ? "status-paused" : "status-active";
           const paidMonths = Number(item.paidMonths) || 0;
           const totalMonths = Number(item.totalMonths) || 0;
           const progressText = totalMonths > 0 ? `${paidMonths}/${totalMonths}회` : `${paidMonths}회`;
@@ -1901,7 +1903,7 @@
               <td style="max-width:180px; color:var(--text-muted); font-size:0.82rem;">${escapeHtml(item.memo || "-")}</td>
               <td class="num">
                 <div class="row-actions">
-                  <button type="button" class="btn-sm" data-action="open-pay" data-id="${escapeHtml(item.id)}">납입</button>
+                  <button type="button" class="btn-sm" data-action="open-pay" data-id="${escapeHtml(item.id)}">결제</button>
                   <button type="button" class="btn-sm" data-action="open-edit-modal" data-id="${escapeHtml(item.id)}">수정</button>
                   <button type="button" class="btn-sm btn-danger-soft" data-action="delete-item" data-id="${escapeHtml(item.id)}">삭제</button>
                 </div>
@@ -1965,8 +1967,8 @@
         ctx.textBaseline = "middle";
         ctx.fillText(
           state.uid
-            ? "선택한 보험 항목의 변화 이력이 없습니다."
-            : "Google 로그인 후 통신/구독 항목별 납입 추이를 확인할 수 있습니다.",
+            ? "선택한 통신/구독 항목의 변화 이력이 없습니다."
+            : "Google 로그인 후 통신/구독 항목별 결제 추이를 확인할 수 있습니다.",
           width / 2,
           height / 2
         );
@@ -2051,7 +2053,7 @@
         if (deltaEl) { deltaEl.textContent = "-"; deltaEl.className = "trend-kpi-val"; }
         if (countEl) countEl.textContent = "0건";
         if (logBody) {
-          logBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">${state.uid ? "표시할 변화 이력이 없습니다." : "Google 로그인 후 통신/구독 항목별 납입 추이가 표시됩니다."}</td></tr>`;
+          logBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">${state.uid ? "표시할 변화 이력이 없습니다." : "Google 로그인 후 통신/구독 항목별 결제 추이가 표시됩니다."}</td></tr>`;
         }
         renderTrendChart([], state.trendMetric);
         return;
@@ -2137,31 +2139,31 @@
       if (itemId) {
         const found = state.items.find((i) => i.id === itemId);
         if (!found) return;
-        titleEl.textContent = "보험 정보 수정";
+        titleEl.textContent = "통신/구독 정보 수정";
         document.getElementById("itemIdInput").value = found.id;
         document.getElementById("itemNameInput").value = found.name || "";
         document.getElementById("itemCompanyInput").value = found.company || "";
-        document.getElementById("itemTypeInput").value = found.type || "실손보험";
+        document.getElementById("itemTypeInput").value = found.type || "모바일통신";
         document.getElementById("itemInsuredInput").value = found.insured || "본인";
-        document.getElementById("itemStatusInput").value = found.status || "납입중";
+        document.getElementById("itemStatusInput").value = (found.status === "납입중" ? "이용중" : found.status === "완납" ? "해지/만료" : (found.status || "이용중"));
         document.getElementById("itemPremiumInput").value = found.monthlyPremium ?? "";
         document.getElementById("itemPaidMonthsInput").value = found.paidMonths ?? 0;
-        document.getElementById("itemTotalMonthsInput").value = found.totalMonths ?? 240;
+        document.getElementById("itemTotalMonthsInput").value = found.totalMonths ?? 12;
         document.getElementById("itemTotalPaidInput").value = found.totalPaid ?? "";
         document.getElementById("itemPayDayInput").value = found.payDay || "";
         document.getElementById("itemMaturityInput").value = found.maturityDate || "";
         document.getElementById("itemMemoInput").value = found.memo || "";
       } else {
-        titleEl.textContent = "보험 추가";
+        titleEl.textContent = "통신/구독 항목 추가";
         document.getElementById("itemIdInput").value = "";
         document.getElementById("itemNameInput").value = "";
         document.getElementById("itemCompanyInput").value = "";
-        document.getElementById("itemTypeInput").value = "실손보험";
+        document.getElementById("itemTypeInput").value = "모바일통신";
         document.getElementById("itemInsuredInput").value = "본인";
-        document.getElementById("itemStatusInput").value = "납입중";
+        document.getElementById("itemStatusInput").value = "이용중";
         document.getElementById("itemPremiumInput").value = "";
         document.getElementById("itemPaidMonthsInput").value = "1";
-        document.getElementById("itemTotalMonthsInput").value = "240";
+        document.getElementById("itemTotalMonthsInput").value = "12";
         document.getElementById("itemTotalPaidInput").value = "";
         document.getElementById("itemPayDayInput").value = "25";
         document.getElementById("itemMaturityInput").value = "";
@@ -2189,7 +2191,7 @@
       const status = document.getElementById("itemStatusInput").value;
       const premiumRaw = document.getElementById("itemPremiumInput").value.trim();
       const paidMonths = Math.max(0, parseInt(document.getElementById("itemPaidMonthsInput").value, 10) || 0);
-      const totalMonths = Math.max(1, parseInt(document.getElementById("itemTotalMonthsInput").value, 10) || 240);
+      const totalMonths = Math.max(1, parseInt(document.getElementById("itemTotalMonthsInput").value, 10) || 12);
       const totalPaidRaw = document.getElementById("itemTotalPaidInput").value.trim();
       const payDayVal = parseInt(document.getElementById("itemPayDayInput").value, 10);
       const payDay = payDayVal >= 1 && payDayVal <= 31 ? payDayVal : null;
@@ -2197,14 +2199,14 @@
       const memo = document.getElementById("itemMemoInput").value.trim();
 
       if (!name) {
-        errEl.textContent = "보험명을 입력해 주세요.";
+        errEl.textContent = "서비스/상품명을 입력해 주세요.";
         errEl.classList.add("visible");
         return;
       }
 
       const monthlyPremium = parseNum(premiumRaw, NaN);
       if (!Number.isFinite(monthlyPremium) || monthlyPremium < 0) {
-        errEl.textContent = "월 납입 보험료를 0 이상의 숫자로 입력해 주세요.";
+        errEl.textContent = "월 이용 요금을 0 이상의 숫자로 입력해 주세요.";
         errEl.classList.add("visible");
         return;
       }
@@ -2217,7 +2219,7 @@
       const itemObj = {
         id: id || "ins-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
         name,
-        company: company || "보험사 미입력",
+        company: company || "제공사 미입력",
         type,
         insured,
         status,
@@ -2232,10 +2234,10 @@
 
       if (id) {
         state.items = state.items.map((i) => (i.id === id ? itemObj : i));
-        showToast("보험 정보가 수정되었습니다.");
+        showToast("통신/구독 정보가 수정되었습니다.");
       } else {
         state.items = [itemObj, ...state.items];
-        showToast("새 보험이 추가되었습니다.");
+        showToast("새 통신/구독 항목이 추가되었습니다.");
       }
 
       closeItemModal();
@@ -2255,25 +2257,25 @@
 
       const name = nameEl.value.trim();
       if (!name) {
-        showToast("빠른 추가할 보험명을 입력해 주세요.");
+        showToast("빠른 추가할 서비스/상품명을 입력해 주세요.");
         nameEl.focus();
         return;
       }
 
       const monthlyPremium = Math.max(0, Math.round(parseNum(premEl.value, 50000)));
-      const company = compEl.value.trim() || "직접입력 보험사";
+      const company = compEl.value.trim() || "직접입력 제공사";
       const insured = insEl.value.trim() || "본인";
 
       const newItem = {
         id: "ins-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
         name,
         company,
-        type: "실손보험",
+        type: "모바일통신",
         insured,
-        status: "납입중",
+        status: "이용중",
         monthlyPremium,
         paidMonths: 1,
-        totalMonths: 240,
+        totalMonths: 12,
         totalPaid: monthlyPremium,
         payDay: 25,
         maturityDate: "",
@@ -2287,11 +2289,11 @@
       insEl.value = "";
 
       if (!state.uid || !state.cloudReady) {
-        showToast("Google 로그인 후 보험을 추가할 수 있습니다.");
+        showToast("Google 로그인 후 통신/구독 항목을 추가할 수 있습니다.");
         return;
       }
       renderAll();
-      showToast(`'${name}' 보험이 추가되었습니다.`);
+      showToast(`'${name}' 항목이 추가되었습니다.`);
       await persistItem(newItem, "빠른 등록");
     }
 
@@ -2300,7 +2302,7 @@
       if (!item) return;
       state.payTargetId = itemId;
       document.getElementById("payItemInfo").textContent =
-        `${item.name} (${item.company}) — 월 보험료: ${formatKRW(item.monthlyPremium)} / 누적: ${formatKRW(item.totalPaid)}`;
+        `${item.name} (${item.company}) — 월 요금: ${formatKRW(item.monthlyPremium)} / 누적: ${formatKRW(item.totalPaid)}`;
       document.getElementById("payAmountInput").value = String(Number(item.monthlyPremium) || 0);
       const backdrop = document.getElementById("payModalBackdrop");
       backdrop.classList.add("open");
@@ -2323,7 +2325,7 @@
 
       const amount = Math.max(0, Math.round(parseNum(document.getElementById("payAmountInput").value, 0)));
       if (amount <= 0) {
-        showToast("납입할 금액을 입력해 주세요.");
+        showToast("결제할 금액을 입력해 주세요.");
         return;
       }
 
@@ -2331,15 +2333,15 @@
       const addedMonths = Math.max(1, Math.round(amount / prem));
       const nextPaidMonths = (Number(item.paidMonths) || 0) + addedMonths;
       const nextTotalPaid = (Number(item.totalPaid) || 0) + amount;
-      const nextStatus = item.totalMonths && nextPaidMonths >= Number(item.totalMonths) ? "완납" : item.status || "납입중";
+      const nextStatus = item.totalMonths && nextPaidMonths >= Number(item.totalMonths) ? "해지/만료" : (item.status === "납입중" ? "이용중" : (item.status || "이용중"));
 
       const updated = { ...item, paidMonths: nextPaidMonths, totalPaid: nextTotalPaid, status: nextStatus };
       state.items = state.items.map((i) => (i.id === id ? updated : i));
 
       closePayModal();
       renderAll();
-      showToast(`${formatKRW(amount)} 납입이 반영되었습니다.`);
-      await persistItem(updated, "보험료 납입");
+      showToast(`${formatKRW(amount)} 결제가 반영되었습니다.`);
+      await persistItem(updated, "요금 결제");
     }
 
     function openConfirmModal(title, message, onConfirm) {
@@ -2377,7 +2379,7 @@
         const v = rawVal.trim();
         if (v) updated.name = v;
       } else if (field === "company") {
-        updated.company = rawVal.trim() || "보험사 미입력";
+        updated.company = rawVal.trim() || "제공사 미입력";
       } else if (field === "monthlyPremium") {
         const n = parseNum(rawVal, NaN);
         if (Number.isFinite(n) && n >= 0) updated.monthlyPremium = Math.round(n);
@@ -2395,9 +2397,9 @@
     }
 
     function exportCsv() {
-      const headers = ["보험명", "보험사", "보장유형", "피보험자", "납입상태", "월보험료", "납입회차", "총납입기간", "누적납입액", "이체일", "만기일", "메모"];
+      const headers = ["서비스/상품명", "제공사", "구분", "사용자", "이용상태", "월요금", "결제회차", "약정기간", "누적결제액", "결제일", "갱신/종료일", "메모"];
       const rows = state.items.map((i) => [
-        i.name, i.company, i.type, i.insured || "본인", i.status || "납입중",
+        i.name, i.company, i.type, i.insured || "본인", (i.status === "납입중" ? "이용중" : i.status === "완납" ? "해지/만료" : (i.status || "이용중")),
         i.monthlyPremium, i.paidMonths || 0, i.totalMonths || 0, i.totalPaid || 0,
         i.payDay || "", i.maturityDate || "", i.memo || ""
       ]);
@@ -2409,7 +2411,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `보험료현황_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `통신구독료현황_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast("CSV 파일을 다운로드했습니다.");
@@ -2420,7 +2422,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `보험료백업_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `통신구독료백업_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast("JSON 백업 파일을 다운로드했습니다.");
@@ -2446,12 +2448,12 @@
           else if (action === "delete-item") {
             const target = state.items.find((i) => i.id === id);
             openConfirmModal(
-              "보험 삭제",
-              `'${target ? target.name : "해당"}' 보험 내역을 삭제하시겠습니까?`,
+              "항목 삭제",
+              `'${target ? target.name : "해당"}' 통신/구독 내역을 삭제하시겠습니까?`,
               async () => {
                 state.items = state.items.filter((i) => i.id !== id);
                 renderAll();
-                showToast("보험 내역이 삭제되었습니다.");
+                showToast("통신/구독 내역이 삭제되었습니다.");
                 await removeItemFromServer(id);
               }
             );
@@ -2462,11 +2464,11 @@
           else if (action === "load-sample") {
             openConfirmModal(
               "샘플 데이터 불러오기",
-              "기존 보험 내역을 대체하고 샘플 보험 데이터 3건을 불러오시겠습니까?",
+              "기존 통신/구독 내역을 대체하고 샘플 데이터 3건을 불러오시겠습니까?",
               async () => {
                 const fresh = SAMPLE_INSURANCES.map((item, i) => ({ ...item, id: "ins-sample-" + Date.now() + "-" + i }));
                 await replaceAllItemsOnServer(fresh, "샘플 불러오기");
-                showToast("샘플 보험 데이터를 불러왔습니다.");
+                showToast("샘플 통신/구독 데이터를 불러왔습니다.");
               }
             );
           } else if (action === "clear-all") {
@@ -2474,9 +2476,9 @@
               showToast("Google 로그인 후 전체 초기화를 사용할 수 있습니다.");
               return;
             }
-            openConfirmModal("전체 초기화", "모든 보험 내역을 삭제하고 초기화하시겠습니까?", async () => {
+            openConfirmModal("전체 초기화", "모든 통신/구독 내역을 삭제하고 초기화하시겠습니까?", async () => {
               await replaceAllItemsOnServer([], "초기화");
-              showToast("모든 보험 내역이 초기화되었습니다.");
+              showToast("모든 통신/구독 내역이 초기화되었습니다.");
             });
           } else if (action === "record-snapshot") {
             if (!state.uid || !state.cloudReady) {
@@ -2485,7 +2487,7 @@
             }
             const targetItem = state.items.find((i) => i.id === state.selectedTrendItemId) || state.items[0];
             if (!targetItem) {
-              showToast("기록할 보험 항목이 없습니다.");
+              showToast("기록할 통신/구독 항목이 없습니다.");
               return;
             }
             state.selectedTrendItemId = targetItem.id;
@@ -2588,26 +2590,26 @@
           const text = await file.text();
           const parsed = JSON.parse(text);
           if (!Array.isArray(parsed)) {
-            showToast("올바른 보험 JSON 배열 형식이 아닙니다.");
+            showToast("올바른 통신/구독 JSON 배열 형식이 아닙니다.");
             return;
           }
           const normalized = parsed.map((item, idx) => ({
             id: item.id || "ins-imp-" + Date.now() + "-" + idx,
-            name: String(item.name || "가져온 보험").trim(),
-            company: String(item.company || "보험사 미입력").trim(),
+            name: String(item.name || "가져온 항목").trim(),
+            company: String(item.company || "제공사 미입력").trim(),
             type: String(item.type || "기타"),
             insured: String(item.insured || "본인"),
             status: String(item.status || "납입중"),
             monthlyPremium: Math.max(0, Math.round(parseNum(item.monthlyPremium, 0))),
             paidMonths: Math.max(0, parseInt(item.paidMonths, 10) || 0),
-            totalMonths: Math.max(1, parseInt(item.totalMonths, 10) || 240),
+            totalMonths: Math.max(1, parseInt(item.totalMonths, 10) || 12),
             totalPaid: Math.max(0, Math.round(parseNum(item.totalPaid, 0))),
             payDay: item.payDay || null,
             maturityDate: item.maturityDate || "",
             memo: item.memo || ""
           }));
           await replaceAllItemsOnServer(normalized, "JSON 복원");
-          showToast(`${normalized.length}건의 보험 데이터를 복원했습니다.`);
+          showToast(`${normalized.length}건의 통신/구독 데이터를 복원했습니다.`);
         } catch (err) {
           console.error(err);
           showToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
